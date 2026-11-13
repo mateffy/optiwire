@@ -229,9 +229,13 @@ export function install(Livewire, Alpine, options = {}) {
         return result
     }
 
+    function declaredScope(entry) {
+        return { ...Object.fromEntries((entry.declared || []).map(name => [name, undefined])), ...entry.named }
+    }
+
     function resolveOps(component, entry, cfg) {
         let lists = configOf(component)?.lists || {}
-        let scope = { ...entry.named, $id: entry.key, $now: entry.now, $wire: component.$wire }
+        let scope = { ...declaredScope(entry), $id: entry.key, $now: entry.now, $wire: component.$wire }
 
         return cfg.ops.map(op => {
             if (op.type === 'js') return { type: 'js', code: op.code }
@@ -308,6 +312,9 @@ export function install(Livewire, Alpine, options = {}) {
             method: action.name,
             params: clone(params),
             named,
+            // Every declared parameter, so optional ones the caller left out are still in
+            // scope (as undefined) for with: expressions and JS patches.
+            declared: cfg.params,
             key: cfg.key ? (named[cfg.key] ?? null) : null,
             injected,
             now: new Date().toISOString(),
@@ -939,6 +946,14 @@ export function install(Livewire, Alpine, options = {}) {
             undo: key => entriesFor(component, el, key, true).filter(isUndoable).forEach(undo),
             retry: key => pick(key).filter(entry => entry.status === 'failed').forEach(retry),
             dismiss: key => pick(key).filter(entry => entry.status === 'failed').forEach(dismiss),
+            // Everything the component still shows on its own: undo every held-back action and
+            // dismiss every failed one. Requests already in flight settle normally.
+            clear() {
+                store.forComponent(component).forEach(entry => {
+                    if (isUndoable(entry)) undo(entry)
+                    else if (entry.status === 'failed') dismiss(entry)
+                })
+            },
             server(path) {
                 let state = states.get(component)
                 return state ? getPath({ ...state.exposedServer, ...state.server }, path) : undefined

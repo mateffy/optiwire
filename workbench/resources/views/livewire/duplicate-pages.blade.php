@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="14" title="Duplicate an item" teaches="from: gives Blade mode a way to create items without a template: the source row is cloned and re-keyed. The client id fills $id, your argument goes to $source.">
-    <x-slot:code>
-#[Optimistic\Create('pages', from: 'source', with: ['title' => '… + " (copy)"'])]
-public function duplicate(string $id, string $source) { … }
-    </x-slot:code>
 
     <x-slot:blade>
         <ul class="list" wire:optimistic.list="pages" data-test="blade-list">

@@ -8,6 +8,8 @@ use Workbench\App\Models\Kv;
 
 class SettingsToggles extends Component
 {
+    use Concerns\ResetsDemo;
+
     const DEFINITIONS = [
         'email' => 'Email me about mentions',
         'digest' => 'Send a weekly digest',
@@ -34,7 +36,9 @@ class SettingsToggles extends Component
 
     protected function stored(): array
     {
-        return array_merge(array_fill_keys(array_keys(self::DEFINITIONS), false), Kv::get('settings', []));
+        $defaults = array_fill_keys(array_keys(self::DEFINITIONS), false);
+
+        return array_merge($defaults, Kv::get('settings', []));
     }
 
     public function render()

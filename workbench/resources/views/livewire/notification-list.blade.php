@@ -1,11 +1,5 @@
 <div>
 <x-demo-card n="11" title="Mark notifications read + a badge in another component" teaches="Cross-component patches: the list dispatches an optimistic event, the badge (a separate Livewire component) patches itself. If the list's request fails, the badge's patch rolls back too. The badge keeps its patch until its own refresh arrives, so it never flickers back.">
-    <x-slot:code>
-#[Optimistic\Update('notifications', all: true, with: ['read_at' => 'new Date().toISOString()'], dispatch: 'notifications-read')]
-public function markAllRead() { … }
-
-#[Optimistic\On('notifications-read', '$wire.unread = 0')]   // on NavBadge
-    </x-slot:code>
 
     <div class="row-between">
         <livewire:demo.nav-badge />

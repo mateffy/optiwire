@@ -3,7 +3,7 @@
 it('renders the demo without errors', function () {
     $page = demo();
 
-    $page->assertSee('Livewire Optimistic UI')
+    $page->assertSee('Optimistic UI for Livewire')
         ->assertNoJavaScriptErrors();
 
     expect(js($page, 'return Livewire.all().length'))->toBe(21)

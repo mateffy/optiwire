@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="17" title="Assign a user (a relation, not a scalar)" teaches="The parameter is an id but the UI shows the related person. with: derives the person from data already on the client ($wire.people).">
-    <x-slot:code>
-#[Optimistic\Update('issues', with: ['assignee' => '$wire.people.find(person => person.id === assignee_id) ?? null'])]
-public function assign(string $id, int $assignee_id) { … }
-    </x-slot:code>
 
     <x-slot:blade>
         <ul class="list" wire:optimistic.list="issues" data-test="blade-list">

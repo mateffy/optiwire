@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="19" title="Restore from trash (moving between two lists)" teaches="Presets compose: Delete from one list + Create in the other, with from: 'id' meaning “move, keep the key”. No client id is generated.">
-    <x-slot:code>
-#[Optimistic\Delete('trash'), Optimistic\Create('files', from: 'id')]
-public function restore(string $id) { … }
-    </x-slot:code>
 
     <x-slot:blade>
         <div class="two-lists">

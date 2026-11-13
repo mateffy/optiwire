@@ -9,6 +9,8 @@ use Workbench\App\Models\PollOption;
 
 class Poll extends Component
 {
+    use Concerns\ResetsDemo;
+
     public array $options = [];
 
     public array $votes = [];
@@ -21,7 +23,12 @@ class Poll extends Component
         $this->sync();
     }
 
-    #[Optimistic('if ($wire.myVote === option) return; if ($wire.myVote) $wire.votes[$wire.myVote]--; $wire.votes[option]++; $wire.myVote = option')]
+    #[Optimistic('
+        if ($wire.myVote === option) return;
+        if ($wire.myVote) $wire.votes[$wire.myVote]--;
+        $wire.votes[option]++;
+        $wire.myVote = option
+    ')]
     public function vote(int $option): void
     {
         $previous = Kv::get('poll-vote');

@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="20" title="Timer start/stop (a value that keeps changing)" teaches="The client's timestamp ($now) is a guess. The server's own timestamp corrects it through the snapshot diff; because patches are written through, an agreeing server value causes no re-render at all.">
-    <x-slot:code>
-#[Optimistic('$wire.startedAt = $now')]
-public function start() { … }
-    </x-slot:code>
 
     <x-slot:blade>
         <div class="timer" x-data="{ now: Date.now() }" x-init="setInterval(() => now = Date.now(), 250)">

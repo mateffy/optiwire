@@ -1,17 +1,16 @@
 <?php
 
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Workbench\Database\Seeders\DatabaseSeeder;
 
-Route::view('/', 'demo')->name('demo');
+// Every page load starts from fresh demo data, so whatever you tried last time is gone.
+Route::get('/', function () {
+    DB::transaction(fn () => (new DatabaseSeeder)->run());
 
-Route::post('/demo/reset', function () {
-    (new DatabaseSeeder)->run();
-
-    return redirect('/');
-})->name('demo.reset');
+    return view('demo');
+})->name('demo');
 
 Route::get('/demo/avatars/{file}', function (string $file) {
     abort_unless(preg_match('/^[\w.-]+$/', $file) && Storage::disk('local')->exists('avatars/'.$file), 404);

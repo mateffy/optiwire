@@ -9,6 +9,8 @@ use Workbench\App\Models\File;
 
 class RestoreTrash extends Component
 {
+    use Concerns\ResetsDemo;
+
     #[Computed, Optimistic\Ordered(['name' => 'asc']), Optimistic\Expose]
     public function files()
     {

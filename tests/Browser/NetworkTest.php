@@ -108,17 +108,20 @@ it('never shows Livewire\'s error modal for failed optimistic requests', functio
         ->toBe([null, ['Request failed (500)', 'Request failed (500)']]);
 });
 
-it('keeps what the server confirmed across a reload', function () {
+it('stores what the server confirmed, and starts fresh on reload', function () {
     $page = demo(['latency' => 200]);
 
     $page->fill('[data-test=new-task]', 'Persisted')->keys('[data-test=new-task]', 'Enter');
     $page->click('[data-test=blade-column-todo] li:first-child button:last-child');
     js($page, 'await T.idle()');
 
+    expect(Models\Task::where('bucket', 'add')->where('text', 'Persisted')->exists())->toBeTrue()
+        ->and(Models\Card::where('column', 'doing')->orderBy('title')->pluck('title')->all())->toBe(['Build the plugin', 'Design the API']);
+
     $page = demo();
 
-    expect(js($page, "return [T.texts('[data-example=\"3\"] [data-test=blade-list] > li')[0], T.texts('[data-test=blade-column-doing] > li .grow')]"))
-        ->toBe(['Persisted', ['Build the plugin', 'Design the API']]);
+    expect(js($page, "return [T.texts('[data-example=\"3\"] [data-test=blade-list] > li .grow'), T.texts('[data-test=blade-column-doing] > li .grow')]"))
+        ->toBe([['Fix the flaky test', 'Write the changelog', 'Review PR #42'], ['Build the plugin']]);
 });
 
 it('renders the whole page without JavaScript errors under normal conditions', function () {

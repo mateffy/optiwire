@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="15" title="Follow user (state + count + label)" teaches="One patch drives three things on screen: the label, the button style and the follower count.">
-    <x-slot:code>
-#[Optimistic('$wire.following = !$wire.following; $wire.followers += $wire.following ? 1 : -1')]
-public function toggleFollow() { … }
-    </x-slot:code>
 
     <x-slot:blade>
         <div class="profile">

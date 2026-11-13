@@ -46,7 +46,9 @@ export function applyOp(draft, op, entry, lists, base = draft) {
 }
 
 function applyJs(draft, op, entry) {
-    let scope = { ...entry.named, $id: entry.key, $now: entry.now, $params: entry.params }
+    // Declared parameters the caller left out are in scope as undefined.
+    let declared = Object.fromEntries((entry.declared || []).map(name => [name, undefined]))
+    let scope = { ...declared, ...entry.named, $id: entry.key, $now: entry.now, $params: entry.params }
     let names = Object.keys(scope).filter(isIdentifier)
 
     compile(['$wire', ...names], op.code)(draft, ...names.map(name => scope[name]))

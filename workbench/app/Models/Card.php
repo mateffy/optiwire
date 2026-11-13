@@ -12,4 +12,6 @@ class Card extends Model
     protected $table = 'cards';
 
     protected $guarded = [];
+
+    protected $casts = ['position' => 'float'];
 }

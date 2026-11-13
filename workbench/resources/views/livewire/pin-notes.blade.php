@@ -1,10 +1,5 @@
 <div>
 <x-demo-card n="6" title="Pin to top" teaches="An edit that changes the sort order. set: covers values that aren't parameters. The note moves into the pinned group immediately; the server's ORDER BY decides the exact spot once it answers.">
-    <x-slot:code>
-#[Computed, Optimistic\Ordered(['pinned' => 'desc', 'title' => 'asc'])]
-#[Optimistic\Update('notes', set: ['pinned' => true])]
-public function pin(string $id) { … }
-    </x-slot:code>
 
     <x-slot:blade>
         <ul class="list" wire:optimistic.list="notes" data-test="blade-list">

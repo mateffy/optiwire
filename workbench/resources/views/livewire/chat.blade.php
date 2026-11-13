@@ -1,12 +1,5 @@
 <div>
 <x-demo-card n="8" title="Chat: pending, failed, retry" teaches="Defaults lets a pending message show your own name and avatar. With retry: true a failed message stays visible as failed instead of vanishing. Retry resends it with the same action id, so the server never stores it twice (try the 'Lost response' network mode).">
-    <x-slot:code>
-#[Optimistic\Defaults('messages')]
-public function messageDefaults() { return ['author' => 'You', 'avatar' => '#6366f1']; }
-
-#[Optimistic\Create('messages', with: ['sent_at' => 'new Date().toISOString()'], retry: true)]
-public function send(string $id, string $body) { … }
-    </x-slot:code>
 
     <form x-data="{ body: '' }" @submit.prevent="if (body.trim()) { $wire.send(body); body = '' }" class="add" data-test="chat-form">
         <input x-model="body" placeholder="Say something…" data-test="chat-input">
@@ -14,6 +7,7 @@ public function send(string $id, string $body) { … }
     </form>
 
     <x-slot:blade>
+        <div class="chat-scroll" x-data x-init="$nextTick(() => $el.scrollTop = $el.scrollHeight); new MutationObserver(() => $el.scrollTop = $el.scrollHeight).observe($el, { childList: true, subtree: true })">
         <ul class="chat" wire:optimistic.list="messages" data-test="blade-list">
             @foreach ($this->messages as $message)
                 <li @optirow($message) class="msg">
@@ -37,9 +31,11 @@ public function send(string $id, string $body) { … }
                 </li>
             </template>
         </ul>
+        </div>
     </x-slot:blade>
 
     <x-slot:alpine>
+        <div class="chat-scroll" x-data x-init="$nextTick(() => $el.scrollTop = $el.scrollHeight); new MutationObserver(() => $el.scrollTop = $el.scrollHeight).observe($el, { childList: true, subtree: true })">
         <ul class="chat" data-test="alpine-list">
             <template x-for="message in $wire.messages" :key="message.id">
                 <li wire:optimistic.key="message.id" class="msg" wire:optimistic.class="opt-pending" wire:optimistic.class.failed="opt-failed">
@@ -56,6 +52,7 @@ public function send(string $id, string $body) { … }
                 </li>
             </template>
         </ul>
+        </div>
     </x-slot:alpine>
 </x-demo-card>
 </div>

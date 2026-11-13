@@ -9,6 +9,8 @@ use Workbench\App\Models\Task;
 
 class InlineRename extends Component
 {
+    use Concerns\ResetsDemo;
+
     #[Computed, Optimistic\Expose]
     public function tasks()
     {

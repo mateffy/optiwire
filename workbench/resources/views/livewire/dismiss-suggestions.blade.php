@@ -1,11 +1,5 @@
 <div>
 <x-demo-card n="13" title="Dismiss a row (plain action, no preset)" teaches="The simplest layer: no list, no model, no data. wire:optimistic.remove hides the closest keyed row until the server agrees, and brings it back if it doesn't.">
-    <x-slot:code>
-#[Optimistic]
-public function dismiss(int $id) { … }
-
-&lt;button wire:click="dismiss(1)" wire:optimistic.remove&gt;Dismiss&lt;/button&gt;
-    </x-slot:code>
 
     <x-slot:blade>
         <ul class="list" data-test="blade-list">

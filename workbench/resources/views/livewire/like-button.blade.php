@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="1" title="Like button" teaches="A JS patch against $wire, recorded and rolled back automatically. Click fast: the patches stack and are replayed on top of every server response.">
-    <x-slot:code>
-#[Optimistic('$wire.liked = !$wire.liked; $wire.likes += $wire.liked ? 1 : -1')]
-public function toggleLike() { … }
-    </x-slot:code>
 
     <x-slot:blade>
         <button wire:click="toggleLike" class="btn like" wire:bind:class="liked ? 'is-on' : ''"

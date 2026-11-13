@@ -12,6 +12,23 @@
         },
         entries: () => Optimistic.store.entries.map(entry => ({ method: entry.method, status: entry.status, error: entry.error, sent: !! entry.sent })),
         requests: () => demoNetwork.requests.map(request => request.status),
+        // Drags a kanban card (by title) onto a column of the same pane, dropping it
+        // just above the card titled `before`, or at the end of the column.
+        drag(pane, title, column, before = null) {
+            let board = document.querySelector(`[data-example="7"] [data-pane=${pane}]`)
+            let card = [...board.querySelectorAll('li')].filter(visible).find(li => li.innerText.includes(title))
+            let target = board.querySelector(`[data-column=${column}]`)
+            let rows = [...target.querySelectorAll('li')].filter(visible).filter(li => li !== card)
+            let anchor = before ? rows.find(li => li.innerText.includes(before)) : null
+            let y = anchor ? anchor.getBoundingClientRect().top + 2
+                : rows.length ? rows.at(-1).getBoundingClientRect().bottom + 6
+                : target.querySelector('ul').getBoundingClientRect().top + 4
+            let init = { bubbles: true, cancelable: true, dataTransfer: new DataTransfer(), clientX: target.getBoundingClientRect().left + 20, clientY: y }
+            card.dispatchEvent(new DragEvent('dragstart', init))
+            target.dispatchEvent(new DragEvent('dragover', init))
+            target.dispatchEvent(new DragEvent('drop', init))
+            card.dispatchEvent(new DragEvent('dragend', init))
+        },
         async until(check, timeout = 8000) {
             let deadline = Date.now() + timeout
             while (Date.now() < deadline) {

@@ -7,6 +7,43 @@ cleanup()
 let rowAttrs = (item, fields = []) => `wire:key="${item.id}" wire:optimistic.row="${attr(Object.fromEntries(['id', ...fields].map(field => [field, item[field]])))}"`
 let wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
+describe('optional parameters', () => {
+    test('are in scope as undefined when the caller leaves them out', async () => {
+        server.define('optional', {
+            data: () => ({ label: 'start' }),
+            optimistic: {
+                actions: {
+                    setLabel: action(['text', 'suffix'], [{ type: 'js', code: "$wire.label = text + (suffix === undefined ? '' : suffix)" }]),
+                    rank: action(['id', 'rank'], [{ type: 'update', list: 'tasks', key: 'id', all: false, set: [], with: { rank: 'rank ?? 7' } }]),
+                },
+                lists: { tasks: { key: 'id' } },
+                data: { tasks: [{ id: 't1', rank: 1 }] },
+            },
+            render: () => '<p id="probe"></p>',
+            methods: { setLabel: () => {}, rank: () => {} },
+        })
+        let view = await mount('optional')
+        let api = () => Alpine.evaluate(view.$('#probe'), '$optimistic')
+
+        server.manual = true
+        view.$wire.setLabel('plain')
+        view.$wire.rank('t1')
+        await settle()
+
+        expect(view.$wire.label).toBe('plain')
+        expect(api().item('t1')).toBe(null)
+        expect(view.$wire.tasks).toEqual([{ id: 't1', rank: 7 }])
+
+        view.$wire.setLabel('with', '!')
+        view.$wire.rank('t1', 3)
+        await settle()
+
+        expect(view.$wire.label).toBe('with!')
+        expect(view.$wire.tasks).toEqual([{ id: 't1', rank: 3 }])
+        await server.respond()
+    })
+})
+
 describe('groups (kanban columns)', () => {
     function defineKanban({ undo = 0 } = {}) {
         let db = { cards: [{ id: 'a', title: 'A', column: 'todo', position: 1 }, { id: 'b', title: 'B', column: 'todo', position: 2 }, { id: 'c', title: 'C', column: 'doing', position: 3 }] }
@@ -638,6 +675,40 @@ describe('the $optimistic magic', () => {
         api().undo()
         await settle()
         expect(entries()).toHaveLength(0)
+    })
+
+    test('clear() undoes held-back actions and dismisses failed ones, but leaves requests in flight alone', async () => {
+        defineTasks()
+        let view = await mount('tasks')
+        let api = () => Alpine.evaluate(view.$('#probe'), '$optimistic')
+
+        server.manual = true
+        view.$wire.rename('t1', 'Uno')
+        await settle()
+        server.pending.forEach(pending => (pending.request.mode = 'offline'))
+        await server.respond()
+
+        view.$wire.remove('t2')
+        await settle()
+
+        expect(api().entries.map(entry => [entry.method, entry.status])).toEqual([['rename', 'failed'], ['remove', 'pending']])
+
+        api().clear()
+        await settle()
+        expect(api().entries).toHaveLength(0)
+
+        view.$wire.rename('t2', 'Dos')
+        await settle()
+        api().clear()
+        await settle()
+
+        expect(api().entries.map(entry => [entry.method, entry.status, entry.sent])).toEqual([['rename', 'pending', true]])
+
+        await server.respond()
+        await new Promise(resolve => setTimeout(resolve, 400))
+        expect(api().entries).toHaveLength(0)
+        // The undone remove was never sent.
+        expect(server.requests.flatMap(request => request.body.components.flatMap(component => component.calls.map(call => call.method)))).toEqual(['rename', 'rename'])
     })
 
     test('is null outside of components', async () => {

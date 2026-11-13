@@ -287,7 +287,7 @@
       return applyDelete(items, op, keyField);
   }
   function applyJs(draft, op, entry) {
-    let scope = { ...entry.named, $id: entry.key, $now: entry.now, $params: entry.params }, names = Object.keys(scope).filter(isIdentifier);
+    let scope = { ...Object.fromEntries((entry.declared || []).map((name) => [name, void 0])), ...entry.named, $id: entry.key, $now: entry.now, $params: entry.params }, names = Object.keys(scope).filter(isIdentifier);
     compile(["$wire", ...names], op.code)(draft, ...names.map((name) => scope[name]));
   }
   function findAnywhere(draft, lists, key, preferred) {
@@ -939,8 +939,11 @@
       let result = { ...object };
       return keys.forEach((key) => delete result[key]), result;
     }
+    function declaredScope(entry) {
+      return { ...Object.fromEntries((entry.declared || []).map((name) => [name, void 0])), ...entry.named };
+    }
     function resolveOps(component, entry, cfg) {
-      let lists = configOf(component)?.lists || {}, scope = { ...entry.named, $id: entry.key, $now: entry.now, $wire: component.$wire };
+      let lists = configOf(component)?.lists || {}, scope = { ...declaredScope(entry), $id: entry.key, $now: entry.now, $wire: component.$wire };
       return cfg.ops.map((op) => {
         if (op.type === "js")
           return { type: "js", code: op.code };
@@ -999,6 +1002,7 @@
         method: action.name,
         params: clone(params),
         named,
+        declared: cfg.params,
         key: cfg.key ? named[cfg.key] ?? null : null,
         injected,
         now: (/* @__PURE__ */ new Date()).toISOString(),
@@ -1421,6 +1425,14 @@
         undo: (key) => entriesFor(component, el, key, !0).filter(isUndoable).forEach(undo),
         retry: (key) => pick(key).filter((entry) => entry.status === "failed").forEach(retry),
         dismiss: (key) => pick(key).filter((entry) => entry.status === "failed").forEach(dismiss),
+        clear() {
+          store.forComponent(component).forEach((entry) => {
+            if (isUndoable(entry))
+              undo(entry);
+            else if (entry.status === "failed")
+              dismiss(entry);
+          });
+        },
         server(path) {
           let state = states.get(component);
           return state ? getPath({ ...state.exposedServer, ...state.server }, path) : void 0;

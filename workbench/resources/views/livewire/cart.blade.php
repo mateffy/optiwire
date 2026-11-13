@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="9" title="Cart quantity with a stock limit" teaches="The request succeeds, but the answer is no: Optimistic::reject() rolls the change back and the message shows next to the product whose button was clicked.">
-    <x-slot:code>
-#[Optimistic('$wire.quantities[productId] = Math.max(0, ($wire.quantities[productId] ?? 0) + delta)')]
-public function adjust(int $productId, int $delta) { … Optimistic::reject("Only 3 left.") … }
-    </x-slot:code>
 
     <x-slot:blade>
         @foreach ($products as $product)

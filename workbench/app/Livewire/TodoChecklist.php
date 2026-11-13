@@ -9,10 +9,15 @@ use Workbench\App\Models\Task;
 
 class TodoChecklist extends Component
 {
+    use Concerns\ResetsDemo;
+
     #[Computed, Optimistic\Expose]
     public function tasks()
     {
-        return Task::where('bucket', 'checklist')->orderBy('created_at')->orderBy('text')->get();
+        return Task::where('bucket', 'checklist')
+            ->orderBy('created_at')
+            ->orderBy('text')
+            ->get();
     }
 
     #[Optimistic\Update('tasks')]

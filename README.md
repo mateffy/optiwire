@@ -86,7 +86,7 @@ Put one of these attributes on a component method. Several can be combined on on
 | `#[Optimistic\Update('list', set: [...], with: [...], all: false)]` | Merges the parameters (minus the key) into item `$id`, into every item in `$ids`, or into every item with `all: true`. |
 | `#[Optimistic\Delete('list')]` | Removes item `$id` (or every item in `$ids`). |
 
-`set:` values are literals. `with:` values are JS expressions, evaluated once when the action is called, with the parameters, `$wire`, `$id` and `$now` in scope.
+`set:` values are literals. `with:` values are JS expressions, evaluated once when the action is called, with the parameters, `$wire`, `$id` and `$now` in scope. Optional parameters the caller left out are `undefined`, so `with: ['position' => 'position ?? 0']` works.
 
 **Options for every attribute:**
 
@@ -129,6 +129,7 @@ public function tasks() { return Task::orderBy('done')->orderBy('created_at', 'd
 - **`Ordered(columns, groupBy:, js:, fields:, key: 'id', stable: false, insert: 'end', list:)`** is the sort spec. It's the same spec as your `ORDER BY`, so new and edited items land where the server would put them.
   - `groupBy:` splits a list over several containers (kanban columns).
   - `js:` is an expression over `item` for derived sort keys. It may return an array for tie-breakers, for example `Ordered(js: '[-item.votes, item.title.toLowerCase()]', fields: ['votes', 'title'])`.
+  - End the spec with a unique column. Rows that tie (two tasks created in the same second) are otherwise ordered differently by the database and the client, and jump when the server answers. A UUIDv7 `id` works well, because it sorts by creation time: `Ordered(['done' => 'asc', 'created_at' => 'desc', 'id' => 'desc'])`.
   - `stable: true` keeps edited rows in place until the server confirms. `insert:` sets where unsorted new rows go (`end` or `start`).
 - **`Expose`** sends a computed property to the client so that `x-for` can render it from `$wire.tasks`. Public properties don't need it.
 - **`#[Optimistic\Defaults('list')]`** on a method returns server-known defaults for new items (the author, an avatar…).
@@ -201,6 +202,7 @@ Rows and triggers also get a `data-optimistic="pending|failed"` attribute, which
 - `pending()`, `failed()` and `error()`
 - `state()`
 - `retry()`, `undo()` and `dismiss()`
+- `clear()`: undo every held-back action and dismiss every failed one in the component (requests in flight settle normally)
 - `undoable()`
 - `item(key)` and `server(path)` (the unpatched server value)
 - `entries`

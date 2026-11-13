@@ -28,7 +28,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->string('title');
             $table->string('column');
-            $table->integer('position')->default(0);
+            $table->double('position')->default(0);
             $table->timestamps();
         });
 

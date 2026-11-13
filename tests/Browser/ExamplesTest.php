@@ -80,13 +80,13 @@ describe('3 · add todo', function () use ($failures) {
         $page = demo(['latency' => 600]);
         $page->fill('[data-test=new-task]', 'Buy milk')->keys('[data-test=new-task]', 'Enter');
 
-        expect(js($page, "return [T.texts('[data-example=\"3\"] [data-test=blade-list] > li'), T.texts('[data-example=\"3\"] [data-test=alpine-list] > li')]"))
-            ->toBe([['Buy milk NEW', 'Fix the flaky test', 'Write the changelog', 'Review PR #42'], ['Buy milk', 'Fix the flaky test', 'Write the changelog', 'Review PR #42']]);
+        expect(js($page, "return [T.texts('[data-example=\"3\"] [data-test=blade-list] > li .grow'), T.texts('[data-example=\"3\"] [data-test=alpine-list] > li .grow'), T.texts('[data-example=\"3\"] [data-test=blade-list] > li .tag')]"))
+            ->toBe([['Buy milk', 'Fix the flaky test', 'Write the changelog', 'Review PR #42'], ['Buy milk', 'Fix the flaky test', 'Write the changelog', 'Review PR #42'], ['NEW']]);
 
         js($page, 'await T.idle()');
 
-        expect(js($page, "return [T.texts('[data-example=\"3\"] [data-test=blade-list] > li'), T.texts('[data-example=\"3\"] [data-test=alpine-list] > li')]"))
-            ->toBe([['Buy milk', 'Fix the flaky test', 'Write the changelog', 'Review PR #42'], ['Buy milk', 'Fix the flaky test', 'Write the changelog', 'Review PR #42']]);
+        expect(js($page, "return [T.texts('[data-example=\"3\"] [data-test=blade-list] > li .grow'), T.texts('[data-example=\"3\"] [data-test=alpine-list] > li .grow'), T.texts('[data-example=\"3\"] [data-test=blade-list] > li .tag')]"))
+            ->toBe([['Buy milk', 'Fix the flaky test', 'Write the changelog', 'Review PR #42'], ['Buy milk', 'Fix the flaky test', 'Write the changelog', 'Review PR #42'], []]);
 
         expect(Models\Task::where('text', 'Buy milk')->count())->toBe(1);
     });
@@ -118,7 +118,59 @@ describe('3 · add todo', function () use ($failures) {
         js($page, 'await T.idle()');
 
         expect(Models\Task::where('text', 'Quick one')->value('done'))->toBeTrue();
-        expect(js($page, "return T.texts('[data-example=\"3\"] [data-test=alpine-list] > li')"))->toBe(['Fix the flaky test', 'Write the changelog', 'Quick one', 'Review PR #42']);
+        expect(js($page, "return T.texts('[data-example=\"3\"] [data-test=alpine-list] > li .grow')"))->toBe(['Fix the flaky test', 'Write the changelog', 'Quick one', 'Review PR #42']);
+    });
+
+    // Tasks created in the same second tie on created_at. The id (UUIDv7) breaks the tie, so the
+    // order the client predicts while a tick is pending is exactly the order the server returns.
+    it('keeps the order stable when ticking tasks that were created in the same second', function () {
+        $page = demo(['latency' => 400]);
+        $order = "return ['blade', 'alpine'].map(pane => T.texts('[data-example=\"3\"] [data-test=' + pane + '-list] > li .grow'))";
+
+        foreach (['Alpha', 'Bravo', 'Charlie', 'Delta'] as $text) {
+            $page->fill('[data-test=new-task]', $text)->keys('[data-test=new-task]', 'Enter');
+        }
+        js($page, 'await T.idle()');
+
+        $server = fn () => Models\Task::where('bucket', 'add')->orderBy('done')->orderByDesc('created_at')->orderByDesc('id')->pluck('text')->all();
+        expect(js($page, $order))->toBe([$server(), $server()]);
+
+        foreach (['Charlie', 'Bravo', 'Charlie', 'Delta', 'Alpha'] as $text) {
+            js($page, "[...T.card(3).querySelectorAll('[data-test=blade-list] > li')].find(li => li.innerText.includes('{$text}')).querySelector('input').click()");
+            $pending = js($page, $order);
+
+            js($page, 'await T.idle()');
+
+            expect($pending[0])->toBe($pending[1])
+                ->and(js($page, $order))->toBe([$server(), $server()])
+                ->and($pending[0])->toBe($server());
+        }
+    });
+
+    it('deletes a task', function () {
+        $page = demo(['latency' => 600]);
+        $page->click('[data-example="3"] [data-test=blade-list] li:nth-child(2) [data-test=delete]');
+
+        expect(js($page, "return ['blade', 'alpine'].map(pane => T.texts('[data-example=\"3\"] [data-test=' + pane + '-list] > li .grow'))"))
+            ->toBe([['Fix the flaky test', 'Review PR #42'], ['Fix the flaky test', 'Review PR #42']]);
+
+        js($page, 'await T.idle()');
+
+        expect(Models\Task::where('bucket', 'add')->pluck('text')->sort()->values()->all())->toBe(['Fix the flaky test', 'Review PR #42'])
+            ->and(js($page, 'return T.consistent(3)'))->toBeTrue();
+    });
+
+    it('deletes a task that is still being created', function () {
+        $page = demo(['latency' => 800]);
+        $page->fill('[data-test=new-task]', 'Never mind')->keys('[data-test=new-task]', 'Enter');
+        $page->click('[data-example="3"] [data-test=blade-list] li:first-of-type [data-test=delete]');
+
+        expect(js($page, "return T.texts('[data-example=\"3\"] [data-test=blade-list] > li .grow')"))->toBe(['Fix the flaky test', 'Write the changelog', 'Review PR #42']);
+
+        js($page, 'await T.idle()');
+
+        expect(Models\Task::where('text', 'Never mind')->exists())->toBeFalse()
+            ->and(js($page, "return [T.texts('[data-example=\"3\"] [data-test=alpine-list] > li .grow'), T.entries()]"))->toBe([['Fix the flaky test', 'Write the changelog', 'Review PR #42'], []]);
     });
 });
 
@@ -228,6 +280,72 @@ describe('7 · kanban', function () use ($failures) {
         expect(js($page, "return [T.texts('[data-test=blade-column-todo] > li .grow'), T.texts('[data-test=blade-column-doing] > li .grow')]"))
             ->toBe([['Design the API', 'Write docs'], ['Build the plugin']]);
     })->with([['offline'], ['error']]);
+
+    it('drops a card between two others in another column', function (string $pane) {
+        $page = demo(['latency' => 600]);
+        $columns = "return ['todo', 'doing', 'done'].map(column => [T.texts('[data-test=blade-column-' + column + '] > li .grow'), T.texts('[data-test=alpine-column-' + column + '] > li .grow')])";
+        $expected = [
+            [['Design the API'], ['Design the API']],
+            [['Build the plugin'], ['Build the plugin']],
+            [['Write docs', 'Read the Livewire source'], ['Write docs', 'Read the Livewire source']],
+        ];
+
+        js($page, "T.drag('{$pane}', 'Write docs', 'done', 'Read the Livewire source')");
+        expect(js($page, $columns))->toBe($expected);
+
+        js($page, 'await T.idle()');
+
+        expect(js($page, $columns))->toBe($expected)
+            ->and(js($page, 'return T.consistent(7)'))->toBeTrue()
+            ->and(Models\Card::where('column', 'done')->orderBy('position')->pluck('title')->all())->toBe(['Write docs', 'Read the Livewire source']);
+    })->with([['blade'], ['alpine']]);
+
+    it('reorders cards within a column', function () {
+        $page = demo(['latency' => 400]);
+
+        js($page, "T.drag('alpine', 'Design the API', 'todo')");
+        expect(js($page, "return [T.texts('[data-test=blade-column-todo] > li .grow'), T.texts('[data-test=alpine-column-todo] > li .grow')]"))
+            ->toBe([['Write docs', 'Design the API'], ['Write docs', 'Design the API']]);
+
+        js($page, 'await T.idle()');
+        js($page, "T.drag('blade', 'Design the API', 'todo', 'Write docs')");
+        js($page, 'await T.idle()');
+
+        expect(Models\Card::where('column', 'todo')->orderBy('position')->pluck('title')->all())->toBe(['Design the API', 'Write docs'])
+            ->and(js($page, "return T.texts('[data-test=alpine-column-todo] > li .grow')"))->toBe(['Design the API', 'Write docs']);
+    });
+
+    it('does nothing when a card is dropped where it already is', function () {
+        $page = demo(['latency' => 200]);
+
+        js($page, "T.drag('blade', 'Design the API', 'todo', 'Write docs')");
+        js($page, "T.drag('alpine', 'Build the plugin', 'doing')");
+        js($page, 'await T.sleep(300)');
+
+        expect(js($page, 'return [T.entries(), demoNetwork.requests.length]'))->toBe([[], 0]);
+    });
+
+    it('puts a dropped card back when the move fails', function () {
+        $page = demo(['mode' => 'offline', 'latency' => 300]);
+
+        js($page, "T.drag('blade', 'Design the API', 'done', 'Read the Livewire source')");
+        js($page, 'await T.idle()');
+
+        expect(js($page, "return [T.texts('[data-test=blade-column-todo] > li .grow'), T.texts('[data-test=alpine-column-done] > li .grow'), T.consistent(7)]"))
+            ->toBe([['Design the API', 'Write docs'], ['Read the Livewire source'], true]);
+    });
+
+    it('handles dragging a card again before the server confirmed the first drop', function () {
+        $page = demo(['latency' => 700]);
+
+        js($page, "T.drag('blade', 'Design the API', 'doing', 'Build the plugin')");
+        js($page, "T.drag('blade', 'Design the API', 'done')");
+        js($page, 'await T.idle()');
+
+        expect(js($page, "return [T.texts('[data-test=blade-column-doing] > li .grow'), T.texts('[data-test=blade-column-done] > li .grow'), T.texts('[data-test=alpine-column-done] > li .grow')]"))
+            ->toBe([['Build the plugin'], ['Read the Livewire source', 'Design the API'], ['Read the Livewire source', 'Design the API']])
+            ->and(Models\Card::where('title', 'Design the API')->value('column'))->toBe('done');
+    });
 
     it('handles moving the same card twice before the server answers', function () {
         $page = demo(['latency' => 700]);

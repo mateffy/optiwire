@@ -9,6 +9,8 @@ use Workbench\App\Models\Suggestion;
 
 class DismissSuggestions extends Component
 {
+    use Concerns\ResetsDemo;
+
     #[Computed, Optimistic\Expose]
     public function suggestions()
     {

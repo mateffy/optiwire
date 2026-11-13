@@ -9,6 +9,8 @@ use Workbench\App\Models\Product;
 
 class Cart extends Component
 {
+    use Concerns\ResetsDemo;
+
     public array $quantities = [];
 
     public array $products = [];
@@ -19,7 +21,9 @@ class Cart extends Component
         $this->quantities = $this->stored();
     }
 
-    #[Optimistic('$wire.quantities[productId] = Math.max(0, ($wire.quantities[productId] ?? 0) + delta)')]
+    #[Optimistic('
+        $wire.quantities[productId] = Math.max(0, ($wire.quantities[productId] ?? 0) + delta)
+    ')]
     public function adjust(int $productId, int $delta): void
     {
         $product = Product::findOrFail($productId);
@@ -39,7 +43,11 @@ class Cart extends Component
     {
         $stored = Kv::get('cart', []);
 
-        return collect($this->products)->mapWithKeys(fn ($product) => [$product['id'] => (int) ($stored[$product['id']] ?? 0)])->all();
+        return collect($this->products)
+            ->mapWithKeys(fn ($product) => [
+                $product['id'] => (int) ($stored[$product['id']] ?? 0),
+            ])
+            ->all();
     }
 
     public function render()

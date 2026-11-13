@@ -8,6 +8,8 @@ use Workbench\App\Models\Kv;
 
 class LikeButton extends Component
 {
+    use Concerns\ResetsDemo;
+
     public int $likes = 0;
 
     public bool $liked = false;

@@ -1,9 +1,5 @@
 <div x-data="{ selected: [] }">
 <x-demo-card n="12" title="Bulk archive with selection" teaches="An array parameter named $ids means “many keys”. All selected rows disappear in one go and come back together if the request fails.">
-    <x-slot:code>
-#[Optimistic\Delete('emails')]
-public function archive(array $ids) { … }
-    </x-slot:code>
 
     <div class="row-between">
         <span class="muted"><b x-text="selected.length"></b> selected</span>

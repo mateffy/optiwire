@@ -9,6 +9,8 @@ use Workbench\App\Models\Message;
 
 class Chat extends Component
 {
+    use Concerns\ResetsDemo;
+
     #[Computed, Optimistic\Ordered(['sent_at' => 'asc']), Optimistic\Expose]
     public function messages()
     {
@@ -21,7 +23,9 @@ class Chat extends Component
         return ['author' => 'You', 'avatar' => '#6366f1'];
     }
 
-    #[Optimistic\Create('messages', with: ['sent_at' => 'new Date().toISOString()'], retry: true)]
+    #[Optimistic\Create('messages', retry: true, with: [
+        'sent_at' => 'new Date().toISOString()',
+    ])]
     public function send(string $id, string $body): void
     {
         if (trim($body) === '') {

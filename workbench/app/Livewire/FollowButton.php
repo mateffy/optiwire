@@ -8,6 +8,8 @@ use Workbench\App\Models\Person;
 
 class FollowButton extends Component
 {
+    use Concerns\ResetsDemo;
+
     public int $personId;
 
     public string $name = '';
@@ -22,7 +24,10 @@ class FollowButton extends Component
         $this->sync();
     }
 
-    #[Optimistic('$wire.following = !$wire.following; $wire.followers += $wire.following ? 1 : -1')]
+    #[Optimistic('
+        $wire.following = !$wire.following;
+        $wire.followers += $wire.following ? 1 : -1
+    ')]
     public function toggleFollow(): void
     {
         $person = Person::findOrFail($this->personId);

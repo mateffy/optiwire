@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="5" title="Inline rename with debounce" teaches="squash: only the latest unsent rename per row survives, and a slow response for “Hel” can't overwrite “Hello”. Clearing the name or going over 40 characters gets rejected by the server and rolled back.">
-    <x-slot:code>
-#[Optimistic\Update('tasks', squash: true)]
-public function rename(string $id, string $text) { … Optimistic::reject('A task needs a name.') … }
-    </x-slot:code>
 
     <x-slot:blade>
         <ul class="list" wire:optimistic.list="tasks" data-test="blade-list">

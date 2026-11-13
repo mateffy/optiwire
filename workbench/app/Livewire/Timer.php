@@ -8,6 +8,8 @@ use Workbench\App\Models\Kv;
 
 class Timer extends Component
 {
+    use Concerns\ResetsDemo;
+
     public ?string $startedAt = null;
 
     public function mount(): void

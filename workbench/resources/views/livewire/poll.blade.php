@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="10" title="Poll vote (switching your vote)" teaches="A patch that depends on state, which no preset could express: three lines of JS against $wire, all undone on failure.">
-    <x-slot:code>
-#[Optimistic('if ($wire.myVote === option) return; if ($wire.myVote) $wire.votes[$wire.myVote]--; $wire.votes[option]++; $wire.myVote = option')]
-public function vote(int $option) { … }
-    </x-slot:code>
 
     <x-slot:blade>
         @foreach ($options as $option)

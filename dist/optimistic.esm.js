@@ -282,7 +282,8 @@ function applyOp(draft, op, entry, lists, base = draft) {
     return applyDelete(items, op, keyField);
 }
 function applyJs(draft, op, entry) {
-  let scope = { ...entry.named, $id: entry.key, $now: entry.now, $params: entry.params };
+  let declared = Object.fromEntries((entry.declared || []).map((name) => [name, undefined]));
+  let scope = { ...declared, ...entry.named, $id: entry.key, $now: entry.now, $params: entry.params };
   let names = Object.keys(scope).filter(isIdentifier);
   compile(["$wire", ...names], op.code)(draft, ...names.map((name) => scope[name]));
 }
@@ -1077,9 +1078,12 @@ function install(Livewire, Alpine, options = {}) {
     keys.forEach((key) => delete result[key]);
     return result;
   }
+  function declaredScope(entry) {
+    return { ...Object.fromEntries((entry.declared || []).map((name) => [name, undefined])), ...entry.named };
+  }
   function resolveOps(component, entry, cfg) {
     let lists = configOf(component)?.lists || {};
-    let scope = { ...entry.named, $id: entry.key, $now: entry.now, $wire: component.$wire };
+    let scope = { ...declaredScope(entry), $id: entry.key, $now: entry.now, $wire: component.$wire };
     return cfg.ops.map((op) => {
       if (op.type === "js")
         return { type: "js", code: op.code };
@@ -1145,6 +1149,7 @@ function install(Livewire, Alpine, options = {}) {
       method: action.name,
       params: clone(params),
       named,
+      declared: cfg.params,
       key: cfg.key ? named[cfg.key] ?? null : null,
       injected,
       now: new Date().toISOString(),
@@ -1669,6 +1674,14 @@ function install(Livewire, Alpine, options = {}) {
       undo: (key) => entriesFor(component, el, key, true).filter(isUndoable).forEach(undo),
       retry: (key) => pick(key).filter((entry) => entry.status === "failed").forEach(retry),
       dismiss: (key) => pick(key).filter((entry) => entry.status === "failed").forEach(dismiss),
+      clear() {
+        store.forComponent(component).forEach((entry) => {
+          if (isUndoable(entry))
+            undo(entry);
+          else if (entry.status === "failed")
+            dismiss(entry);
+        });
+      },
       server(path) {
         let state = states.get(component);
         return state ? getPath({ ...state.exposedServer, ...state.server }, path) : undefined;

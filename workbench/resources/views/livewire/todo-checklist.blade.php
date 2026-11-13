@@ -1,9 +1,5 @@
 <div>
 <x-demo-card n="2" title="Todo checkbox" teaches="The browser ticks the box anyway. The interesting part is failure: wire:optimistic.bind.checked unticks it again on rollback.">
-    <x-slot:code>
-#[Optimistic\Update('tasks')]
-public function setDone(string $id, bool $done) { … }
-    </x-slot:code>
 
     <x-slot:blade>
         <ul class="list" wire:optimistic.list="tasks" data-test="blade-list">

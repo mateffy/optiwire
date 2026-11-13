@@ -9,6 +9,8 @@ use Workbench\App\Models\Task;
 
 class UndoDelete extends Component
 {
+    use Concerns\ResetsDemo;
+
     #[Computed, Optimistic\Expose]
     public function tasks()
     {

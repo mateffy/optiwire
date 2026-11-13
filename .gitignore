@@ -10,3 +10,4 @@ node_modules
 dist/*.map
 tests/Browser/Screenshots
 workbench/storage
+workbench/database/*.sqlite

@@ -9,6 +9,8 @@ use Workbench\App\Models\Note;
 
 class PinNotes extends Component
 {
+    use Concerns\ResetsDemo;
+
     const ORDER = ['pinned' => 'desc', 'title' => 'asc'];
 
     #[Computed, Optimistic\Ordered(self::ORDER), Optimistic\Expose]

@@ -9,6 +9,8 @@ use Workbench\App\Models\Email;
 
 class BulkArchive extends Component
 {
+    use Concerns\ResetsDemo;
+
     #[Computed, Optimistic\Expose]
     public function emails()
     {
