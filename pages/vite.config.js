@@ -13,6 +13,11 @@ export default defineConfig({
         target: 'es2022',
         assetsInlineLimit: 0,
         chunkSizeWarningLimit: 4096,
+        // No HTML here: build.mjs adds the script to the pre-rendered pages.
+        rollupOptions: {
+            input: fileURLToPath(new URL('./src/boot.js', import.meta.url)),
+            output: { entryFileNames: 'assets/boot.js' },
+        },
     },
     // php-wasm's binary files (the PHP runtime, ICU data, extensions) are plain assets.
     assetsInclude: ['**/*.wasm', '**/*.dat', '**/*.so'],

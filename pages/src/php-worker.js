@@ -1,11 +1,16 @@
 // Runs the demo/ Laravel app on PHP 8.4, compiled to WebAssembly, inside this
-// Web Worker. The page sends it HTTP requests (via the service worker) and gets
-// PHP's responses back: the same Laravel, Livewire and Blade as on a server.
+// Web Worker. The page relays the live examples' HTTP requests to it (from the
+// service worker) and gets PHP's responses back: the same Laravel, Livewire and
+// Blade as on a server.
 import { loadWebRuntime } from '@php-wasm/web'
 import { PHP, PHPRequestHandler } from '@php-wasm/universal'
 import { unzipSync } from 'fflate'
 
 let handler = null
+
+// Requests can arrive before PHP is up (an upload started right away): they wait.
+let booted
+const running = new Promise(resolve => { booted = resolve })
 
 const progress = (step, done = 0, total = 0) => postMessage({ type: 'progress', step, done, total })
 
@@ -63,10 +68,13 @@ async function boot({ appUrl }) {
         getFileNotFoundAction: () => ({ type: 'internal-redirect', uri: '/index.php' }),
     })
 
+    booted()
     progress('ready')
 }
 
 async function request({ method, url, headers, body }) {
+    await running
+
     const response = await handler.request({
         method,
         url,

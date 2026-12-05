@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Middleware\IsolateVisitor;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -57,6 +58,13 @@ class DemoServiceProvider extends ServiceProvider
         $root = dirname(__DIR__, 2);
 
         View::addLocation($root.'/resources/views');
+
+        // The static build serves pages pre-rendered at build time, whose CSRF token no
+        // in-browser session knows. There is no server to protect there, so the check
+        // is off in that build only.
+        if (config('demo.static')) {
+            ValidateCsrfToken::except(['*']);
+        }
 
         // Public demo: every visitor gets a database of their own (see IsolateVisitor).
         if (config('demo.isolate')) {

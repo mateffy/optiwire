@@ -17,4 +17,3 @@ workbench/database/*.sqlite
 /docs/*
 !/docs/native-integration-examples.md
 /pages/.build
-/pages/public/app.zip

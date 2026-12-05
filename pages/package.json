@@ -11,6 +11,6 @@
     "vite": "^6.4.6"
   },
   "scripts": {
-    "build": "rm -rf ../docs/assets && node build-app.mjs && vite build"
+    "build": "node build.mjs"
   }
 }

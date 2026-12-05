@@ -1,37 +1,29 @@
-// The "web server" of the static demo. Requests from the demo iframe (pages,
-// Livewire updates, uploads, images) go to app/~<tab>/…, where <tab> is the id
-// of the browser tab running PHP in a Web Worker. This hands each request to
-// that tab, which answers with PHP's response.
-const APP = new URL('app/', self.registration.scope).pathname   // e.g. /optiwire/app/
+// The "web server" of the static site, for the live examples only. The pages are
+// plain files; Livewire's requests (updates, uploads, previews) and the uploaded
+// avatars go to the PHP running in the tab that made them, which answers like a
+// server would.
+const BASE = new URL('./', self.registration.scope).pathname    // e.g. /optiwire/
+const PHP_PATHS = /^(livewire-[^/]+\/(update|upload-file|preview-file)|demo\/avatars\/)/
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
 
-// The shell page asks which client id it has: that's its <tab>.
-self.addEventListener('message', event => {
-    if (event.data?.type === 'whoami') event.source.postMessage({ type: 'you-are', id: event.source.id })
-})
-
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url)
-    if (url.origin === location.origin && url.pathname.startsWith(APP)) event.respondWith(serve(event.request, url))
+    if (url.origin !== location.origin || ! url.pathname.startsWith(BASE)) return
+    if (! PHP_PATHS.test(url.pathname.slice(BASE.length))) return
+
+    event.respondWith(serve(event, url))
 })
 
-async function serve(request, url) {
-    const [, tab = '', ...rest] = url.pathname.slice(APP.length - 1).split('/')
-    const client = tab.startsWith('~') ? await self.clients.get(tab.slice(1)) : null
-
-    // Opened on its own (a shared link, a new tab): start the demo with that page.
-    if (! client) {
-        const page = '/' + rest.join('/') + url.search
-        return request.mode === 'navigate'
-            ? Response.redirect(new URL('./?page=' + encodeURIComponent(page), self.registration.scope).href, 302)
-            : new Response('The demo is not running in this tab.', { status: 503 })
-    }
+async function serve(event, url) {
+    const request = event.request
+    const client = await self.clients.get(event.clientId)
+    if (! client) return new Response('No page to run PHP in.', { status: 503 })
 
     const headers = Object.fromEntries(request.headers)
-    // Laravel generates its links with this prefix (it trusts the proxy headers).
-    headers['x-forwarded-prefix'] = APP + tab
+    // Laravel generates its URLs with this prefix (the demo trusts proxy headers).
+    headers['x-forwarded-prefix'] = BASE.slice(0, -1)
     headers['x-forwarded-host'] = url.host
     headers['x-forwarded-proto'] = url.protocol.slice(0, -1)
     headers['x-forwarded-port'] = url.port || (url.protocol === 'https:' ? '443' : '80')
@@ -42,7 +34,7 @@ async function serve(request, url) {
 
     client.postMessage({
         type: 'php-request',
-        request: { method: request.method, url: '/' + rest.join('/') + url.search, headers, body },
+        request: { method: request.method, url: url.pathname.slice(BASE.length - 1) + url.search, headers, body },
     }, [channel.port2, ...(body ? [body] : [])])
 
     const response = await reply

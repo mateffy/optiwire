@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // GitHub Pages build (which serves the app under a sub-path and says so
         // with X-Forwarded-Prefix).
         $middleware->trustProxies(at: '*');
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
