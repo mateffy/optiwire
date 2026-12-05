@@ -1,0 +1,18 @@
+{
+    // Runs the Optiwire demo (demo/) for real: PHP 8.4, Composer and SQLite.
+    // Used by GitHub Codespaces and CodeSandbox. The app opens on port 8000.
+    "name": "Optiwire demo",
+    "image": "mcr.microsoft.com/devcontainers/php:1-8.4-bookworm",
+    "forwardPorts": [8000],
+    "portsAttributes": {
+        "8000": { "label": "Optiwire demo", "onAutoForward": "openPreview" }
+    },
+    "postCreateCommand": "cd demo && composer install --no-interaction && cp -n .env.example .env && php artisan key:generate && touch database/database.sqlite && php artisan migrate --force",
+    "postAttachCommand": {
+        "demo": "cd demo && php artisan serve --host=0.0.0.0 --port=8000"
+    },
+    "customizations": {
+        "codespaces": { "openFiles": ["demo/README.md"] },
+        "vscode": { "extensions": ["bmewburn.vscode-intelephense-client", "onecentlin.laravel-blade"] }
+    }
+}

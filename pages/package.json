@@ -1,0 +1,16 @@
+{
+  "name": "optiwire-pages",
+  "private": true,
+  "description": "The static GitHub Pages build of the Optiwire demo: the real demo/ app, running in the browser on php-wasm.",
+  "type": "module",
+  "dependencies": {
+    "@php-wasm/web": "3.1.67"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.3",
+    "vite": "^6.4.6"
+  },
+  "scripts": {
+    "build": "rm -rf ../docs/assets && node build-app.mjs && vite build"
+  }
+}

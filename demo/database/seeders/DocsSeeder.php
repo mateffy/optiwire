@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 use App\Models\Docs;
 use App\Models\Kv;
@@ -11,7 +12,7 @@ use App\Models\Kv;
  * Data for the live examples on the docs page. run() seeds all of them (on
  * every docs page load), example($name) puts one back to its initial state.
  */
-class DocsSeeder
+class DocsSeeder extends Seeder
 {
     const EXAMPLES = [
         'compare', 'counter', 'rating', 'bookmark', 'profile', 'seats', 'ideas', 'checklist', 'tips',

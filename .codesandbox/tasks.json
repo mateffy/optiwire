@@ -1,0 +1,16 @@
+{
+    "setupTasks": [
+        {
+            "name": "Install the demo",
+            "command": "cd demo && composer install --no-interaction && cp -n .env.example .env && php artisan key:generate && touch database/database.sqlite && php artisan migrate --force"
+        }
+    ],
+    "tasks": {
+        "demo": {
+            "name": "Optiwire demo",
+            "command": "cd demo && php artisan serve --host=0.0.0.0 --port=8000",
+            "runAtStart": true,
+            "preview": { "port": 8000 }
+        }
+    }
+}

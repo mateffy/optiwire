@@ -11,3 +11,10 @@ dist/*.map
 tests/Browser/Screenshots
 workbench/storage
 workbench/database/*.sqlite
+!demo/composer.lock
+
+# The static demo build (pages/): built by CI into docs/, not committed.
+/docs/*
+!/docs/native-integration-examples.md
+/pages/.build
+/pages/public/app.zip

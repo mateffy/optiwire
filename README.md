@@ -571,6 +571,8 @@ cd demo && composer install && cp .env.example .env && php artisan key:generate
 touch database/database.sqlite && php artisan migrate && php artisan serve
 ```
 
+**Try it without installing anything:** [mateffy.github.io/optiwire](https://mateffy.github.io/optiwire/) runs the same app in your browser, on PHP compiled to WebAssembly ([pages/](pages)). Or run it for real in [GitHub Codespaces](https://codespaces.new/mateffy/optiwire?quickstart=1) or [CodeSandbox](https://codesandbox.io/p/github/mateffy/optiwire/main).
+
 The demo isn't part of the package: `composer require mateffy/optiwire` only downloads `src/`, `dist/`, `config/` and `resources/`. See [demo/README.md](demo/README.md).
 
 ## Testing

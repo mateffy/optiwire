@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Optiwire</title>
+<script>
+    // GitHub Pages serves this for unknown paths, like a shared link to a demo page
+    // (app/~tab/docs) opened before the demo's service worker is installed.
+    // Send it to the demo with the page it was meant to show.
+    (function () {
+        var marker = '/app/'
+        var path = location.pathname
+        var at = path.indexOf(marker)
+        var base = at === -1 ? path.replace(/[^/]*$/, '') : path.slice(0, at + 1)
+        var page = at === -1 ? '/' : '/' + path.slice(at + marker.length).split('/').slice(1).join('/')
+        location.replace(base + '?page=' + encodeURIComponent(page + location.search) + location.hash)
+    })()
+</script>
