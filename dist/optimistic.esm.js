@@ -182,6 +182,12 @@ function toArray(value) {
     return [];
   return Array.isArray(value) ? value : [value];
 }
+function firstError(errors, field) {
+  let escaped = String(field).split(".").map((part) => part === "*" ? "[^.]+" : part.replace(/[\\^$*+?()[\]{}|]/g, "\\$&")).join("\\.");
+  let pattern = new RegExp("^" + escaped + "(\\..+)?$");
+  let key = Object.keys(errors || {}).find((candidate) => pattern.test(candidate));
+  return key === undefined ? null : toArray(errors[key])[0] ?? null;
+}
 
 // resources/js/order.js
 function hasOrder(spec) {
@@ -371,7 +377,11 @@ function overlay(item, key, list, entries, lists) {
 // resources/js/dom.js
 var PREFIX = "wire:optimistic";
 var STRUCTURAL = ["list", "group", "row", "create", "key"];
-var INTERACTIVE = "button, input, select, textarea, a[href], [wire\\:click], [x-on\\:click]";
+var CONTROLS = "button, a[href], [wire\\:click], [x-on\\:click]";
+var OWN_CONTROLS = "[wire\\:optimistic\\.retry], [wire\\:optimistic\\.undo], [wire\\:optimistic\\.dismiss]";
+function hasControls(node) {
+  return [node, ...node.querySelectorAll(CONTROLS)].some((el) => el.matches(CONTROLS) && !el.matches(OWN_CONTROLS));
+}
 function directivesOf(el) {
   let directives = [];
   for (let attribute of Array.from(el.attributes || [])) {
@@ -802,7 +812,7 @@ function createDom({ Alpine, store, configOf }) {
         entries = triggered;
         break;
       }
-      if (node.matches(INTERACTIVE) || node.querySelector(INTERACTIVE)) {
+      if (hasControls(node)) {
         entries = [];
         break;
       }
@@ -1289,12 +1299,13 @@ function install(Livewire, Alpine, options = {}) {
     }
     refresh(entry.component);
   }
-  function fail(entry, error) {
+  function fail(entry, error, errors = {}) {
     if (entry.removed || entry.status === "failed")
       return;
     clearTimeout(entry.timer);
     entry.status = "failed";
     entry.error = error;
+    entry.errors = errors;
     entry.failedAt = Date.now();
     for (let linked of store.linkedTo(entry)) {
       removeEntry(linked);
@@ -1495,7 +1506,7 @@ function install(Livewire, Alpine, options = {}) {
         continue;
       if (Object.prototype.hasOwnProperty.call(rejected, entry.id)) {
         entry.status = "pending";
-        fail(entry, rejected[entry.id] || "Rejected");
+        fail(entry, rejected[entry.id] || "Rejected", effects.optimistic?.errors?.[entry.id] || {});
         continue;
       }
       let index = messageActions.indexOf(action);
@@ -1512,7 +1523,7 @@ function install(Livewire, Alpine, options = {}) {
         continue;
       let errors = toArray(component.snapshot?.memo?.errors?.[action.params[0]]);
       if (errors.length)
-        fail(entry, errors[0]);
+        fail(entry, errors[0], { [action.params[0]]: errors });
       else if (action.name === "_uploadErrored")
         fail(entry, "Upload failed");
       else
@@ -1617,6 +1628,7 @@ function install(Livewire, Alpine, options = {}) {
   function retry(entry) {
     entry.status = "pending";
     entry.error = null;
+    entry.errors = {};
     entry.sent = false;
     clearTimeout(entry.ttlTimer);
     emit("retried", entry);
@@ -1641,6 +1653,7 @@ function install(Livewire, Alpine, options = {}) {
       params: entry.params,
       status: entry.status,
       error: entry.error,
+      errors: entry.errors || {},
       sent: !!entry.sent,
       gates: [...entry.gates],
       undoUntil: entry.undoUntil || null,
@@ -1662,6 +1675,10 @@ function install(Livewire, Alpine, options = {}) {
       pending: (key) => pick(key).some((entry) => entry.status === "pending" || entry.status === "awaiting"),
       failed: (key) => pick(key).some((entry) => entry.status === "failed"),
       error: (key) => latest(key, (entry) => entry.status === "failed")?.error ?? null,
+      errors(field) {
+        let errors = latest(undefined, (entry) => entry.status === "failed")?.errors || {};
+        return field === undefined ? errors : firstError(errors, field);
+      },
       state(key) {
         let entries = pick(key);
         if (entries.some((entry) => entry.status === "failed"))

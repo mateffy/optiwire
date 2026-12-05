@@ -157,3 +157,14 @@ export function toArray(value) {
 
     return Array.isArray(value) ? value : [value]
 }
+
+// The first message for a field of a validation error bag ({ 'items.0.name': [...] }).
+// The field may use dot notation and * wildcards ('items.*.name'), and also matches
+// everything below it ('items' finds 'items.0.name').
+export function firstError(errors, field) {
+    let escaped = String(field).split('.').map(part => part === '*' ? '[^.]+' : part.replace(/[\\^$*+?()[\]{}|]/g, '\\$&')).join('\\.')
+    let pattern = new RegExp('^' + escaped + '(\\..+)?$')
+    let key = Object.keys(errors || {}).find(candidate => pattern.test(candidate))
+
+    return key === undefined ? null : toArray(errors[key])[0] ?? null
+}

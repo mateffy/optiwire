@@ -28,9 +28,7 @@ class Chat extends Component
     ])]
     public function send(string $id, string $body): void
     {
-        if (trim($body) === '') {
-            Optimistic::reject('Empty message.');
-        }
+        validator(['body' => $body], ['body' => 'required|max:500'], attributes: ['body' => 'message'])->validate();
 
         Message::create([
             'id' => $id,

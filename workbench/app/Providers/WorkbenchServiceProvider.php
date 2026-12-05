@@ -3,6 +3,7 @@
 namespace Workbench\App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Workbench\App\Livewire as Demo;
 
@@ -36,6 +37,12 @@ class WorkbenchServiceProvider extends ServiceProvider
     {
         foreach (self::COMPONENTS as $name => $class) {
             Livewire::component($name, $class);
+        }
+
+        // The live examples on the docs page: Docs\InboxBadge is docs.inbox-badge.
+        foreach (glob(__DIR__.'/../Livewire/Docs/*.php') as $file) {
+            $class = basename($file, '.php');
+            Livewire::component('docs.'.Str::kebab($class), 'Workbench\\App\\Livewire\\Docs\\'.$class);
         }
     }
 }

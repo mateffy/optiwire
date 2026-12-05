@@ -20,13 +20,8 @@ class InlineRename extends Component
     #[Optimistic\Update('tasks', squash: true)]
     public function rename(string $id, string $text): void
     {
-        if (trim($text) === '') {
-            Optimistic::reject('A task needs a name.');
-        }
-
-        if (mb_strlen($text) > 40) {
-            Optimistic::reject('Keep it under 40 characters.');
-        }
+        // A validation error rolls the rename back, with its message.
+        validator(['text' => $text], ['text' => 'required|max:40'], attributes: ['text' => 'name'])->validate();
 
         Task::where('bucket', 'rename')->findOrFail($id)->update(['text' => $text]);
     }

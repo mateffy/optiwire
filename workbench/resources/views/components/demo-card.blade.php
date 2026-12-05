@@ -9,11 +9,10 @@
 
     // The code panel shows the real source of the component rendering this card.
     $component = (\Livewire\Livewire::current() ?: null)?->getName();
-    $sources = $component ? array_filter([
-        'Backend' => ['php', \Workbench\App\DemoSource::backend($component)],
-        'Frontend · Blade' => ['blade', \Workbench\App\DemoSource::frontend($component, 'blade')],
-        'Frontend · Alpine' => ['blade', \Workbench\App\DemoSource::frontend($component, 'alpine')],
-    ], fn ($source) => $source[1] !== null) : [];
+    $sources = $component ? \Workbench\App\DemoSource::sources($component) : [];
+
+    // The pane labels only name @foreach / x-for when that version actually loops.
+    $loops = \Workbench\App\DemoSource::loops($component);
 @endphp
 
 <section class="card {{ $wide ? 'is-wide' : '' }}" id="example-{{ $n }}" data-example="{{ $n }}" style="--accent: {{ $color }}; --tilt: {{ $tilt }}deg">
@@ -31,18 +30,7 @@
         @endif
 
         @if ($sources)
-            {{-- wire:ignore: Livewire's morph would otherwise undo the syntax highlighting. --}}
-            <div class="code-panel" wire:ignore x-data="{ tab: 0 }">
-                <div class="code-tabs" role="tablist">
-                    @foreach (array_keys($sources) as $index => $label)
-                        <button type="button" role="tab" class="code-tab" :class="tab === {{ $index }} && 'is-on'"
-                                :aria-selected="tab === {{ $index }}" @click="tab = {{ $index }}">{{ $label }}</button>
-                    @endforeach
-                </div>
-                @foreach (array_values($sources) as $index => [$language, $source])
-                    <pre class="code" x-show="tab === {{ $index }}" @if ($index) style="display: none" @endif><code data-lang="{{ $language }}">{{ $source }}</code></pre>
-                @endforeach
-            </div>
+            <x-code-panel :sources="$sources" />
         @endif
 
         {{ $slot }}
@@ -50,14 +38,14 @@
         <div class="panes">
             @isset($blade)
                 <div class="pane" data-pane="blade">
-                    <div class="pane-label">Blade <code>@@foreach</code></div>
+                    <div class="pane-label">Blade @if ($loops['blade'])<code>@@foreach</code>@endif</div>
                     {{ $blade }}
                 </div>
             @endisset
 
             @isset($alpine)
                 <div class="pane" data-pane="alpine">
-                    <div class="pane-label">Alpine <code>x-for</code></div>
+                    <div class="pane-label">Alpine @if ($loops['alpine'])<code>x-for</code>@endif</div>
                     {{ $alpine }}
                 </div>
             @endisset

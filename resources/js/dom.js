@@ -10,7 +10,16 @@ import { sameKey } from './util.js'
 
 const PREFIX = 'wire:optimistic'
 const STRUCTURAL = ['list', 'group', 'row', 'create', 'key']
-const INTERACTIVE = 'button, input, select, textarea, a[href], [wire\\:click], [x-on\\:click]'
+
+// What makes a region "about something else": controls that trigger actions. Form
+// fields don't count (an error next to its input belongs to the form's action), and
+// neither do retry, undo and dismiss buttons, which act on the entries around them.
+const CONTROLS = 'button, a[href], [wire\\:click], [x-on\\:click]'
+const OWN_CONTROLS = '[wire\\:optimistic\\.retry], [wire\\:optimistic\\.undo], [wire\\:optimistic\\.dismiss]'
+
+function hasControls(node) {
+    return [node, ...node.querySelectorAll(CONTROLS)].some(el => el.matches(CONTROLS) && ! el.matches(OWN_CONTROLS))
+}
 
 export function directivesOf(el) {
     let directives = []
@@ -564,7 +573,7 @@ export function createDom({ Alpine, store, configOf }) {
                 break
             }
 
-            if (node.matches(INTERACTIVE) || node.querySelector(INTERACTIVE)) {
+            if (hasControls(node)) {
                 entries = []
                 break
             }

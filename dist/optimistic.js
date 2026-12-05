@@ -197,6 +197,10 @@
       return [];
     return Array.isArray(value) ? value : [value];
   }
+  function firstError(errors, field) {
+    let escaped = String(field).split(".").map((part) => part === "*" ? "[^.]+" : part.replace(/[\\^$*+?()[\]{}|]/g, "\\$&")).join("\\."), pattern = new RegExp("^" + escaped + "(\\..+)?$"), key = Object.keys(errors || {}).find((candidate) => pattern.test(candidate));
+    return key === void 0 ? null : toArray(errors[key])[0] ?? null;
+  }
 
   // resources/js/order.js
   function hasOrder(spec) {
@@ -356,7 +360,10 @@
   }
 
   // resources/js/dom.js
-  var PREFIX = "wire:optimistic", STRUCTURAL = ["list", "group", "row", "create", "key"], INTERACTIVE = "button, input, select, textarea, a[href], [wire\\:click], [x-on\\:click]";
+  var PREFIX = "wire:optimistic", STRUCTURAL = ["list", "group", "row", "create", "key"], CONTROLS = "button, a[href], [wire\\:click], [x-on\\:click]", OWN_CONTROLS = "[wire\\:optimistic\\.retry], [wire\\:optimistic\\.undo], [wire\\:optimistic\\.dismiss]";
+  function hasControls(node) {
+    return [node, ...node.querySelectorAll(CONTROLS)].some((el) => el.matches(CONTROLS) && !el.matches(OWN_CONTROLS));
+  }
   function directivesOf(el) {
     let directives = [];
     for (let attribute of Array.from(el.attributes || [])) {
@@ -721,7 +728,7 @@
           entries = triggered;
           break;
         }
-        if (node.matches(INTERACTIVE) || node.querySelector(INTERACTIVE)) {
+        if (hasControls(node)) {
           entries = [];
           break;
         }
@@ -1117,10 +1124,10 @@
         action._fire = () => {}, action.cancel();
       refresh(entry.component);
     }
-    function fail(entry, error) {
+    function fail(entry, error, errors = {}) {
       if (entry.removed || entry.status === "failed")
         return;
-      clearTimeout(entry.timer), entry.status = "failed", entry.error = error, entry.failedAt = Date.now();
+      clearTimeout(entry.timer), entry.status = "failed", entry.error = error, entry.errors = errors, entry.failedAt = Date.now();
       for (let linked of store.linkedTo(entry))
         removeEntry(linked), refresh(linked.component);
       if (entry.dependents.forEach(cancelEntry), entry.dependents = [], config.failedTtl > 0)
@@ -1266,7 +1273,7 @@
         if (!entry || entry.removed || entry.action !== action)
           continue;
         if (Object.prototype.hasOwnProperty.call(rejected, entry.id)) {
-          entry.status = "pending", fail(entry, rejected[entry.id] || "Rejected");
+          entry.status = "pending", fail(entry, rejected[entry.id] || "Rejected", effects.optimistic?.errors?.[entry.id] || {});
           continue;
         }
         let index = messageActions.indexOf(action);
@@ -1282,7 +1289,7 @@
           continue;
         let errors = toArray(component.snapshot?.memo?.errors?.[action.params[0]]);
         if (errors.length)
-          fail(entry, errors[0]);
+          fail(entry, errors[0], { [action.params[0]]: errors });
         else if (action.name === "_uploadErrored")
           fail(entry, "Upload failed");
         else
@@ -1374,7 +1381,7 @@
       return key = keyFromArgument(key), store.forComponent(component).filter((entry) => entry.targets.some((target) => target.all || sameKey(target.key, key)));
     }
     function retry(entry) {
-      entry.status = "pending", entry.error = null, entry.sent = !1, clearTimeout(entry.ttlTimer), emit("retried", entry), Livewire.fireAction(entry.component, entry.method, entry.params, {
+      entry.status = "pending", entry.error = null, entry.errors = {}, entry.sent = !1, clearTimeout(entry.ttlTimer), emit("retried", entry), Livewire.fireAction(entry.component, entry.method, entry.params, {
         optimistic: { id: entry.id, injected: entry.injected, resume: !0, retry: !0 }
       }), refresh(entry.component);
     }
@@ -1393,6 +1400,7 @@
         params: entry.params,
         status: entry.status,
         error: entry.error,
+        errors: entry.errors || {},
         sent: !!entry.sent,
         gates: [...entry.gates],
         undoUntil: entry.undoUntil || null,
@@ -1413,6 +1421,10 @@
         pending: (key) => pick(key).some((entry) => entry.status === "pending" || entry.status === "awaiting"),
         failed: (key) => pick(key).some((entry) => entry.status === "failed"),
         error: (key) => latest(key, (entry) => entry.status === "failed")?.error ?? null,
+        errors(field) {
+          let errors = latest(void 0, (entry) => entry.status === "failed")?.errors || {};
+          return field === void 0 ? errors : firstError(errors, field);
+        },
         state(key) {
           let entries = pick(key);
           if (entries.some((entry) => entry.status === "failed"))

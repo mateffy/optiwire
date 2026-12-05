@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from 'bun:test'
-import { clone, compile, diff, equal, evaluateExpression, isIdentifier, isObject, isObjecty, patch, sameKey, toArray, uuid } from '../../resources/js/util.js'
+import { clone, compile, diff, equal, evaluateExpression, firstError, isIdentifier, isObject, isObjecty, patch, sameKey, toArray, uuid } from '../../resources/js/util.js'
 
 describe('uuid', () => {
     test('generates RFC 4122 version 7 UUIDs', () => {
@@ -148,5 +148,26 @@ describe('compile and evaluateExpression', () => {
     test('evaluates expressions with named variables, skipping invalid names', () => {
         expect(evaluateExpression('a + b', { a: 1, b: 2, 'not-valid': 3 })).toBe(3)
         expect(evaluateExpression('[item.x, -item.y]', { item: { x: 1, y: 2 } })).toEqual([1, -2])
+    })
+})
+
+describe('firstError', () => {
+    let errors = { text: ['Too short.', 'No digits.'], 'items.0.name': ['Name 0.'], 'items.1.name': ['Name 1.'], 'a*b': ['Literal star.'] }
+
+    test('finds a field by its exact name, or by dot notation', () => {
+        expect(firstError(errors, 'text')).toBe('Too short.')
+        expect(firstError(errors, 'items.1.name')).toBe('Name 1.')
+        expect(firstError(errors, 'missing')).toBe(null)
+        expect(firstError(null, 'text')).toBe(null)
+    })
+
+    test('supports * wildcards and matches everything below a prefix', () => {
+        expect(firstError(errors, 'items.*.name')).toBe('Name 0.')
+        expect(firstError(errors, 'items')).toBe('Name 0.')
+        expect(firstError(errors, 'items.1')).toBe('Name 1.')
+        expect(firstError(errors, 'item')).toBe(null)
+        expect(firstError(errors, 'a*b')).toBe('Literal star.')
+        expect(firstError({ x: 'not an array' }, 'x')).toBe('not an array')
+        expect(firstError({ x: [] }, 'x')).toBe(null)
     })
 })

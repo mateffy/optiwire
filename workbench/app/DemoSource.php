@@ -13,16 +13,59 @@ class DemoSource
 {
     const WIDTH = 96;
 
+    /**
+     * The tabs of a code panel: label => [language, source]. Components passed as
+     * $also (a badge listening to the list) get their own tabs, prefixed by name.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function sources(string $name, array $also = []): array
+    {
+        $tabs = static::tabs($name, $also ? static::label($name).' · ' : '');
+
+        foreach ($also as $other) {
+            $tabs += static::tabs($other, static::label($other).' · ');
+        }
+
+        return $tabs;
+    }
+
+    /** Whether the Blade and the Alpine version render a loop. */
+    public static function loops(?string $name): array
+    {
+        return [
+            'blade' => $name !== null && str_contains(static::frontend($name, 'blade') ?? '', '@foreach'),
+            'alpine' => $name !== null && str_contains(static::frontend($name, 'alpine') ?? '', 'x-for'),
+        ];
+    }
+
+    protected static function tabs(string $name, string $prefix): array
+    {
+        $alpine = static::frontend($name, 'alpine');
+
+        return array_filter([
+            $prefix.'Backend' => ['php', static::backend($name)],
+            $prefix.($alpine === null ? 'Frontend' : 'Frontend · Blade') => ['blade', static::frontend($name, 'blade')],
+            $prefix.'Frontend · Alpine' => ['blade', $alpine],
+        ], fn ($source) => $source[1] !== null);
+    }
+
+    protected static function label(string $name): string
+    {
+        return Str::headline(Str::afterLast($name, '.'));
+    }
+
     /** The Livewire component class, without the demo-only bits. */
     public static function backend(string $name): string
     {
-        $class = Str::studly(Str::after($name, 'demo.'));
+        $class = collect(explode('.', Str::after($name, 'demo.')))->map(fn ($part) => Str::studly($part))->implode('/');
         $source = file_get_contents(__DIR__."/Livewire/{$class}.php");
 
         $source = preg_replace([
             '/^<\?php\s*/',
             '/^namespace [^;]+;\n+/m',
-            '/^\s*use Concerns\\\\ResetsDemo;\n+/m',
+            '/^use [^;]*\bResetsDemo;\n/m',
+            '/^\s+use (Concerns\\\\)?ResetsDemo;\n+/m',
         ], '', $source);
 
         // A long data: URI isn't worth reading.
@@ -37,19 +80,22 @@ class DemoSource
      */
     public static function frontend(string $name, string $mode): ?string
     {
-        $file = __DIR__.'/../resources/views/livewire/'.Str::after($name, 'demo.').'.blade.php';
+        $file = __DIR__.'/../resources/views/livewire/'.str_replace('.', '/', Str::after($name, 'demo.')).'.blade.php';
         $view = file_get_contents($file);
 
         $slot = fn (string $slot) => preg_match('/<x-slot:'.$slot.'>\n(.*?)\n\s*<\/x-slot:'.$slot.'>/s', $view, $match) ? static::dedent($match[1]) : null;
 
+        // Views without a Blade and an Alpine version are shown whole, as the Blade tab.
         $own = $slot($mode);
-        if ($own === null) {
+        $split = $slot('blade') !== null || $slot('alpine') !== null;
+        if ($own === null && ($split || $mode !== 'blade')) {
             return null;
         }
 
         // Whatever sits directly in the card (forms, notices) is shared by both modes.
-        preg_match('/<x-demo-card\b(?:[^>"]|"[^"]*")*>\n(.*)<\/x-demo-card>/s', $view, $card);
-        $body = preg_replace('/^\s*<x-slot:(\w+)>.*?<\/x-slot:\1>\n?/ms', '', $card[1] ?? '');
+        preg_match('/<x-(demo-card|docs-demo)\b(?:[^>"]|"[^"]*")*>\n(.*)<\/x-\1>/s', $view, $card);
+        // A view without a card (a badge) is shown as it is.
+        $body = isset($card[2]) ? preg_replace('/^\s*<x-slot:(\w+)>.*?<\/x-slot:\1>\n?/ms', '', $card[2]) : $view;
         $shared = trim(static::dedent(rtrim($body)));
 
         $parts = array_filter([$shared ?: null, $own, $slot('footer')]);
@@ -57,7 +103,7 @@ class DemoSource
         $code = static::wrap(static::tidy(implode("\n\n", $parts)));
 
         // The kanban's drag & drop helper lives in the page; show it too.
-        $page = file_get_contents(__DIR__.'/../resources/views/demo.blade.php');
+        $page = file_get_contents(__DIR__.'/../resources/views/components/layout.blade.php');
         if (str_contains($code, 'demoKanban(') && preg_match('/^( *)\/\/ Kanban drag.*?^\1\}$/ms', $page, $helper)) {
             $code .= "\n\n<script>\n".static::indent(static::dedent($helper[0]), 4)."\n</script>";
         }

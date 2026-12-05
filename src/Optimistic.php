@@ -3,6 +3,7 @@
 namespace Mateffy\Optiwire;
 
 use Attribute;
+use Illuminate\Validation\ValidationException;
 use Mateffy\Optiwire\Optimistic\Action;
 
 /**
@@ -34,9 +35,16 @@ class Optimistic extends Action
     /**
      * Refuse the current optimistic action. The client rolls it back and
      * exposes the message through $optimistic.error().
+     *
+     * With a $field, this is a validation error for that field: Livewire's
+     * error bag gets it too (@error, $wire.$errors), as with validate().
      */
-    public static function reject(string $message = 'Rejected'): never
+    public static function reject(string $message = 'Rejected', ?string $field = null): never
     {
+        if ($field !== null) {
+            throw ValidationException::withMessages([$field => $message]);
+        }
+
         throw new OptimisticRejection($message);
     }
 

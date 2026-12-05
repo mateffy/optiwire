@@ -11,4 +11,6 @@ First release as `mateffy/optiwire`, the successor of `capevace/livewire-optimis
 - Derived optimistic state (server state + pending entries replayed), written through to Livewire's state.
 - Blade rows (`@optirow`, `wire:optimistic.*` directives) and Alpine `x-for` rendering.
 - Undo windows, retries with server-side deduplication, squashing, timeouts, rejections, follow-up actions on pending creates, file previews.
+- Validation errors roll back and keep Livewire's error bag; `$optimistic.errors(field?)` exposes every message by field (dot notation and `*`). `Optimistic::reject($message, field: 'name')` rejects as a validation error.
+- `$optimistic.clear()`.
 - Removed: `<x-optimistic::injector>`, `<x-optimistic::added>`, `WithOptimisticUI`, the `crud:` parameter and the `x-optimistic` Alpine directive.

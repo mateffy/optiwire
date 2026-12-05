@@ -11,9 +11,9 @@ uses(BrowserTestCase::class)->in('Browser');
 /**
  * Opens the demo page with test helpers loaded and the given network settings.
  */
-function demo(array $network = [])
+function demo(array $network = [], string $path = '/')
 {
-    $page = visit('/');
+    $page = visit($path);
     $page->resize(1600, 1000);
     $page->script(file_get_contents(__DIR__.'/Browser/helpers.js'));
     $page->script('T.net('.json_encode((object) $network).')');

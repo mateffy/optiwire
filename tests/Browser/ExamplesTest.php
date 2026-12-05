@@ -221,7 +221,7 @@ describe('5 · inline rename', function () {
         js($page, 'await T.sleep(500); await T.idle()');
 
         expect(js($page, "return [[...T.card(5).querySelectorAll('[data-test=blade-list] input')].map(input => input.value), T.texts('[data-example=\"5\"] [data-test=blade-list] .status.error')]"))
-            ->toBe([['Groceries', 'Quarterly report'], ['A task needs a name.']]);
+            ->toBe([['Groceries', 'Quarterly report'], ['The name field is required.']]);
     });
 });
 

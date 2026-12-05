@@ -5,7 +5,13 @@
 
 let nextId = 0
 
-export class Rejected extends Error {}
+// A rejection (Optimistic::reject) or, with errors by field, a validation failure.
+export class Rejected extends Error {
+    constructor(message, errors = null) {
+        super(message)
+        this.errors = errors
+    }
+}
 
 function dataSet(object, path, value) {
     let segments = String(path).split('.')
@@ -133,6 +139,7 @@ export const server = {
 
             let returns = []
             let rejected = {}
+            let errors = {}
             let dispatches = []
             let skipRender = false
 
@@ -174,6 +181,7 @@ export const server = {
                     if (! (error instanceof Rejected)) throw error
 
                     rejected[meta?.id] = error.message
+                    if (error.errors) errors[meta?.id] = error.errors
                     returns.push(null)
                 }
             }
@@ -185,6 +193,7 @@ export const server = {
             let effects = { returns }
             if (! skipRender) effects.html = this.html(instance.name, id, data)
             if (Object.keys(rejected).length) effects.optimistic = { rejected }
+            if (Object.keys(errors).length) effects.optimistic.errors = errors
             if (dispatches.length) effects.dispatches = dispatches
 
             return { snapshot: JSON.stringify(this.snapshot(instance.name, id, data)), effects }

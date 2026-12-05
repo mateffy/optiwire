@@ -250,6 +250,89 @@ describe('failures', () => {
         expect(entries()[0].status).toBe('failed')
     })
 
+    test('validation errors: every message by field, also in the scope of the trigger', async () => {
+        server.define('form', {
+            data: () => ({ name: 'ada' }),
+            optimistic: { actions: { save: action(['name'], [js('$wire.name = name')]) } },
+            render: data => `
+                <span id="name" wire:text="name">${data.name}</span>
+                <button id="save" wire:click="save('x')">save</button>
+                <p id="all" x-text="JSON.stringify($optimistic.errors())"></p>
+                <p id="field" x-text="$optimistic.errors('tags.*')"></p>`,
+            methods: {
+                save: () => {
+                    throw new Rejected('Too short.', { name: ['Too short.', 'No digits.'], 'tags.0': ['Unknown tag.'] })
+                },
+            },
+        })
+        let { $ } = await mount('form')
+
+        click($('#save'))
+        await settle()
+
+        expect(entries()[0].status).toBe('failed')
+        expect(entries()[0].error).toBe('Too short.')
+        expect(JSON.parse($('#all').textContent)).toEqual({ name: ['Too short.', 'No digits.'], 'tags.0': ['Unknown tag.'] })
+        expect($('#field').textContent).toBe('Unknown tag.')
+        expect($('#name').textContent).toBe('ada')
+
+        // A retry starts from scratch; a plain rejection carries no messages by field.
+        server.define('form', { ...server.definitions.form, methods: { save: () => { throw new Rejected('Nope') } } })
+        Alpine.evaluate($('#all'), '$optimistic.retry()')
+        await settle()
+
+        expect(entries()[0].error).toBe('Nope')
+        expect($('#all').textContent).toBe('{}')
+        expect($('#field').textContent).toBe('')
+    })
+
+    test('a field error inside a label with its input still belongs to the form\'s action', async () => {
+        server.define('labelled', {
+            data: () => ({ name: 'ada' }),
+            optimistic: { actions: { save: action(['name'], [js('$wire.name = name')]) } },
+            render: () => `
+                <form id="form" @submit.prevent="$wire.save('x')">
+                    <label><input id="input"> <span id="error" x-text="$optimistic.errors('name')"></span></label>
+                    <button id="submit">save</button>
+                </form>`,
+            methods: { save: () => { throw new Rejected('Too short.', { name: ['Too short.'] }) } },
+        })
+        let { $ } = await mount('labelled')
+
+        click($('#submit'))
+        await settle()
+
+        expect($('#error').textContent).toBe('Too short.')
+    })
+
+    test('an error with its own retry or dismiss button still belongs to the action next to it', async () => {
+        server.define('regions', {
+            data: () => ({ a: 0, b: 0 }),
+            optimistic: { actions: { bumpA: action([], [js('$wire.a++')]), bumpB: action([], [js('$wire.b++')]) } },
+            render: () => `
+                <div><button id="a" wire:click="bumpA">a</button>
+                    <p id="error-a" wire:optimistic.show.failed>failed <button id="dismiss-a" wire:optimistic.dismiss>ok</button></p></div>
+                <div><button id="b" wire:click="bumpB">b</button>
+                    <p id="error-b" wire:optimistic.show.failed>failed <button wire:optimistic.retry>retry</button></p></div>`,
+            methods: { bumpA: data => data.a++, bumpB: data => data.b++ },
+        })
+        let { $ } = await mount('regions')
+
+        server.mode = 'offline'
+        server.once = true
+        click($('#a'))
+        await settle()
+
+        expect($('#error-a').style.display).toBe('')
+        expect($('#error-b').style.display).toBe('none')
+
+        click($('#dismiss-a'))
+        await settle()
+
+        expect(entries()).toHaveLength(0)
+        expect($('#error-a').style.display).toBe('none')
+    })
+
     test('a new action on the same trigger replaces the old failure', async () => {
         defineLikes()
         let { $ } = await mount('likes')

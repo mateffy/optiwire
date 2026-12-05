@@ -128,7 +128,7 @@ The request is held back for 5 seconds. Undo cancels it before it's sent. Leavin
 #[Optimistic\Update('tasks', squash: true)]
 public function rename(string $id, string $text)
 {
-    if (trim($text) === '') Optimistic::reject('A task needs a name.');
+    validator(['text' => $text], ['text' => 'required|max:40'])->validate();
     …
 }
 ```

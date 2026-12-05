@@ -13,5 +13,5 @@ class Task extends Model
 
     protected $guarded = [];
 
-    protected $casts = ["done" => "boolean", "pinned" => "boolean"];
+    protected $casts = ["done" => "boolean", "pinned" => "boolean", "read_at" => "datetime"];
 }

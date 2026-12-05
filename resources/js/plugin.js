@@ -1,7 +1,7 @@
 import { createStore, isApplied, isUndoable } from './store.js'
 import { createDom, KEYED } from './dom.js'
 import { getPath, replay } from './replay.js'
-import { clone, diff, evaluateExpression, isObject, patch, sameKey, toArray, uuid } from './util.js'
+import { clone, diff, evaluateExpression, firstError, isObject, patch, sameKey, toArray, uuid } from './util.js'
 
 export const defaults = {
     // Mark an action failed (and roll it back) if no response arrived in time.
@@ -489,12 +489,14 @@ export function install(Livewire, Alpine, options = {}) {
         refresh(entry.component)
     }
 
-    function fail(entry, error) {
+    // errors: every validation message by field, when the server sent them.
+    function fail(entry, error, errors = {}) {
         if (entry.removed || entry.status === 'failed') return
 
         clearTimeout(entry.timer)
         entry.status = 'failed'
         entry.error = error
+        entry.errors = errors
         entry.failedAt = Date.now()
 
         for (let linked of store.linkedTo(entry)) {
@@ -733,7 +735,7 @@ export function install(Livewire, Alpine, options = {}) {
 
             if (Object.prototype.hasOwnProperty.call(rejected, entry.id)) {
                 entry.status = 'pending'
-                fail(entry, rejected[entry.id] || 'Rejected')
+                fail(entry, rejected[entry.id] || 'Rejected', effects.optimistic?.errors?.[entry.id] || {})
                 continue
             }
 
@@ -755,7 +757,7 @@ export function install(Livewire, Alpine, options = {}) {
 
             let errors = toArray(component.snapshot?.memo?.errors?.[action.params[0]])
 
-            if (errors.length) fail(entry, errors[0])
+            if (errors.length) fail(entry, errors[0], { [action.params[0]]: errors })
             else if (action.name === '_uploadErrored') fail(entry, 'Upload failed')
             else removeEntry(entry)
         }
@@ -883,6 +885,7 @@ export function install(Livewire, Alpine, options = {}) {
     function retry(entry) {
         entry.status = 'pending'
         entry.error = null
+        entry.errors = {}
         entry.sent = false
         clearTimeout(entry.ttlTimer)
         emit('retried', entry)
@@ -912,6 +915,7 @@ export function install(Livewire, Alpine, options = {}) {
             params: entry.params,
             status: entry.status,
             error: entry.error,
+            errors: entry.errors || {},
             sent: !! entry.sent,
             gates: [...entry.gates],
             undoUntil: entry.undoUntil || null,
@@ -936,6 +940,12 @@ export function install(Livewire, Alpine, options = {}) {
             pending: key => pick(key).some(entry => entry.status === 'pending' || entry.status === 'awaiting'),
             failed: key => pick(key).some(entry => entry.status === 'failed'),
             error: key => latest(key, entry => entry.status === 'failed')?.error ?? null,
+            // Every validation message of the latest failure, by field. With a field
+            // (dot notation and * work): that field's first message.
+            errors(field) {
+                let errors = latest(undefined, entry => entry.status === 'failed')?.errors || {}
+                return field === undefined ? errors : firstError(errors, field)
+            },
             state(key) {
                 let entries = pick(key)
                 if (entries.some(entry => entry.status === 'failed')) return 'failed'

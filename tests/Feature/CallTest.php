@@ -23,6 +23,11 @@ function rejected($testable): array
     return $testable->effects['optimistic']['rejected'] ?? [];
 }
 
+function rejectedErrors($testable): array
+{
+    return $testable->effects['optimistic']['errors'] ?? [];
+}
+
 it('runs actions without metadata like any other Livewire call', function () {
     $component = optimisticCall(Livewire::test(Kitchen::class), 'add', ['k', 'text']);
 
@@ -158,8 +163,41 @@ it('reports validation errors as rejections, and Livewire still gets the errors'
 
     optimisticCall($component, 'validated', [''], ['id' => $id]);
 
-    expect(rejected($component))->toBe([$id => 'The text field is required.']);
+    expect(rejected($component))->toBe([$id => 'The text field is required.'])
+        ->and(rejectedErrors($component))->toBe([$id => ['text' => ['The text field is required.']]]);
     $component->assertHasErrors('text');
+});
+
+it('sends every validation message, by field', function () {
+    $component = Livewire::test(Kitchen::class);
+    $id = (string) Str::uuid7();
+
+    optimisticCall($component, 'validatedMany', ['ab', ['ok', 'toolong']], ['id' => $id]);
+
+    expect(rejected($component))->toBe([$id => 'The text field must be at least 3 characters.'])
+        ->and(rejectedErrors($component))->toBe([$id => [
+            'text' => ['The text field must be at least 3 characters.'],
+            'tags.1' => ['The tags.1 field must not be greater than 3 characters.'],
+        ]]);
+});
+
+it('rejects with a field as a validation error, so Livewire gets it too', function () {
+    $component = Livewire::test(Kitchen::class);
+    $id = (string) Str::uuid7();
+
+    optimisticCall($component, 'rejectField', [], ['id' => $id]);
+
+    expect(rejected($component))->toBe([$id => 'Taken.'])
+        ->and(rejectedErrors($component))->toBe([$id => ['name' => ['Taken.']]]);
+    $component->assertHasErrors(['name' => 'Taken.']);
+});
+
+it('sends no errors for a plain rejection', function () {
+    $component = Livewire::test(Kitchen::class);
+
+    optimisticCall($component, 'guarded', [50], ['id' => (string) Str::uuid7()]);
+
+    expect($component->effects['optimistic'])->not->toHaveKey('errors');
 });
 
 it('lets other exceptions through untouched', function () {

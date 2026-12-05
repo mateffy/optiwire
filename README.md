@@ -19,7 +19,7 @@ public function toggleLike() { … }
 <button wire:click="toggleLike">♥ <span wire:text="likes">{{ $likes }}</span></button>
 ```
 
-You don't need a wrapper component, a trait or any extra JavaScript. Optiwire hooks into Livewire 4 directly: the action and message interceptors, the component memo and the morph lifecycle. Its client script is injected automatically on pages that use it.
+You add attributes to the actions you already have, and Optiwire handles the client side. It hooks into Livewire 4 directly: the action and message interceptors, the component memo and the morph lifecycle. Its client script is injected automatically on pages that use it.
 
 **Features:**
 
@@ -43,7 +43,7 @@ You don't need a wrapper component, a trait or any extra JavaScript. Optiwire ho
 - [Failure modes](#failure-modes)
 - [JavaScript API and events](#javascript-api-and-events)
 - [Configuration](#configuration)
-- [Demo](#demo)
+- [Demo and docs](#demo-and-docs)
 - [Testing](#testing)
 
 ## Installation
@@ -107,15 +107,36 @@ public function addTask(string $id, string $text) { … }   // called as $wire.a
 
 If the server assigns its own keys (auto increment), return the new key from the create method. Follow-up actions on the pending item will use it.
 
-**On the server:**
+**Validation.** Validate as you always do (`$this->validate()`, `validator(...)->validate()`). A validation error in an optimistic action rolls the change back, and Livewire still handles it as usual, so its error bag is filled and `@error` works. The browser also gets the messages, tied to the action that failed:
 
 ```php
-Optimistic::reject('Only 3 left.');   // roll back; the message shows up via $optimistic.error()
-Optimistic::id();                     // the client-generated key of the item being created
-Optimistic::active();                 // whether the current call is optimistic
+#[Optimistic('$wire.name = name; $wire.bio = bio')]
+public function save(string $name, string $bio)
+{
+    validator(compact('name', 'bio'), ['name' => 'required|alpha_dash|max:20', 'bio' => 'max:60'])->validate();
+    …
+}
 ```
 
-Validation exceptions in an optimistic action are reported as rejections too, and Livewire still fills the error bag. Client keys that aren't UUIDs are refused before your method runs.
+```blade
+<input x-model="name"> <span x-text="$optimistic.errors('name')"></span>
+<input x-model="bio">  <span x-text="$optimistic.errors('bio')"></span>
+```
+
+- `$optimistic.error()` is the first message, `$optimistic.errors()` all of them by field.
+- `$optimistic.errors('field')` is the first message for a field. Dot notation and wildcards work like Laravel's: `errors('items.2.title')`, `errors('items.*.title')`, and `errors('items')` matches anything below `items`.
+- The errors are scoped like every other state: inside a list row, they're that row's errors.
+
+**Rejections.** For refusals that aren't about the input (sold out, no permission, the record changed), reject the action:
+
+```php
+Optimistic::reject('Only 3 left.');            // roll back; the message shows up via $optimistic.error()
+Optimistic::reject('Taken.', field: 'name');   // the same, as a validation error: fills the error bag and errors('name')
+Optimistic::id();                              // the client-generated key of the item being created
+Optimistic::active();                          // whether the current call is optimistic
+```
+
+Client keys that aren't UUIDs are refused before your method runs.
 
 ## Lists
 
@@ -200,6 +221,7 @@ Rows and triggers also get a `data-optimistic="pending|failed"` attribute, which
 **`$optimistic`** has the following, and each one optionally takes a key:
 
 - `pending()`, `failed()` and `error()`
+- `errors(field?)`: every validation message of the latest failure by field, or one field's first message (dot notation and `*` work)
 - `state()`
 - `retry()`, `undo()` and `dismiss()`
 - `clear()`: undo every held-back action and dismiss every failed one in the component (requests in flight settle normally)
@@ -267,13 +289,13 @@ public function deleteTask(string $id) { … }
 
 The request is held back for 5 seconds and Undo cancels it before it's sent. Leaving or navigating away sends it immediately.
 
-### Inline rename with debounce and a server rejection
+### Inline rename with debounce and validation
 
 ```php
 #[Optimistic\Update('tasks', squash: true)]
 public function rename(string $id, string $text)
 {
-    if (trim($text) === '') Optimistic::reject('A task needs a name.');
+    validator(['text' => $text], ['text' => 'required|max:40'])->validate();
     …
 }
 ```
@@ -493,10 +515,11 @@ See [docs/native-integration-examples.md](docs/native-integration-examples.md).
 | What happens | Result |
 |---|---|
 | Network error, 5xx, request dropped | Rolled back, error shown inline. Livewire's error modal isn't shown for requests that only carry optimistic actions. |
-| Server rejection (`Optimistic::reject`, `ValidationException`) | Rolled back, with the message available via `$optimistic.error()`. |
+| Validation error (`ValidationException`) | Rolled back. Livewire fills its error bag as usual; every message is available via `$optimistic.errors()`. |
+| Server rejection (`Optimistic::reject`) | Rolled back, with the message available via `$optimistic.error()`. |
 | No answer within `timeout` | Rolled back. If the answer arrives later and succeeded, it still wins, because server data is always the truth. |
 | Responses arrive out of order | Newer pending changes are replayed on top of every response, so nothing jumps back. |
-| Response lost, then retried | Same action id; the server returns the remembered result instead of running the action again. |
+| Response lost, then retried | Same action id; the server returns the remembered result instead of running the action again. Only the return value is remembered: properties the lost run set don't reach the browser, so read state that actions change from the database (a `#[Computed]` property, or reload it in `hydrate()`). |
 | Follow-up action on an item that is still being created | Waits for the create. It's cancelled if the create fails. |
 | A 419 (session expired) | Left to Livewire, so the usual "page expired" flow still works. |
 | Leaving the page | Pending undo windows are sent immediately, and the browser warns while actions are in flight. |
@@ -535,9 +558,11 @@ php artisan vendor:publish --tag=optiwire-config
 
 `linkTimeout` is how long a cross-component patch waits for the listener's own refresh. `failedTtl` automatically dismisses failed entries after this many ms; `0` keeps them.
 
-## Demo
+## Demo and docs
 
-The workbench contains a demo page with all 20 examples, each rendered with Blade and with Alpine side by side. It has:
+The workbench contains the project's landing page: a playground at `/` and full docs at `/docs`, where every code sample comes with a live example running next to it.
+
+The playground has all 20 examples, each rendered with Blade and with Alpine side by side. It has:
 
 - a visualization of the server truth and the pending entries for every component;
 - a simulated network: latency, jitter, offline, lost responses, 500s, hung requests and random failures;
@@ -545,7 +570,7 @@ The workbench contains a demo page with all 20 examples, each rendered with Blad
 
 ```bash
 composer install && bun install
-composer run build-js && composer run serve   # http://127.0.0.1:8077
+composer run build-js && composer run serve   # http://127.0.0.1:8077 and /docs
 ```
 
 ## Testing

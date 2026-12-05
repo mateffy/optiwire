@@ -95,7 +95,7 @@ class SupportOptiwire extends ComponentHook
             $this->rejectAction($current['id'], $e->getMessage());
             $stopPropagation();
         } elseif ($e instanceof ValidationException) {
-            $this->rejectAction($current['id'], collect($e->errors())->flatten()->first() ?? $e->getMessage());
+            $this->rejectAction($current['id'], collect($e->errors())->flatten()->first() ?? $e->getMessage(), $e->errors());
         } else {
             static::$current = null;
         }
@@ -112,7 +112,11 @@ class SupportOptiwire extends ComponentHook
         $context->addMemo('optimistic', $config);
 
         if ($this->storeHas('optimistic-rejected')) {
-            $context->addEffect('optimistic', ['rejected' => $this->storeGet('optimistic-rejected')]);
+            // Validation failures also carry every message, by field: $optimistic.errors().
+            $context->addEffect('optimistic', array_filter([
+                'rejected' => $this->storeGet('optimistic-rejected'),
+                'errors' => $this->storeGet('optimistic-errors'),
+            ], fn ($value) => $value !== null));
         }
 
         if (config('optiwire.inject_assets', true)) {
@@ -120,9 +124,13 @@ class SupportOptiwire extends ComponentHook
         }
     }
 
-    protected function rejectAction(string $actionId, string $message): void
+    protected function rejectAction(string $actionId, string $message, array $errors = []): void
     {
         $this->storePush('optimistic-rejected', $message, $actionId);
+
+        if ($errors) {
+            $this->storePush('optimistic-errors', $errors, $actionId);
+        }
     }
 
     protected function isRejected(string $actionId): bool

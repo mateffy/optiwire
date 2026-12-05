@@ -105,6 +105,18 @@ class Kitchen extends Component
     }
 
     #[Optimistic]
+    public function validatedMany(string $text, array $tags): void
+    {
+        Validator::make(['text' => $text, 'tags' => $tags], ['text' => 'required|min:3', 'tags.*' => 'max:3'])->validate();
+    }
+
+    #[Optimistic]
+    public function rejectField(): void
+    {
+        Optimistic::reject('Taken.', field: 'name');
+    }
+
+    #[Optimistic]
     public function crash(): void
     {
         throw new \RuntimeException('Boom');

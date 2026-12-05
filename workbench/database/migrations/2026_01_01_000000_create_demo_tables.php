@@ -14,6 +14,8 @@ return new class extends Migration
             $table->string('text');
             $table->boolean('done')->default(false);
             $table->boolean('pinned')->default(false);
+            $table->string('stage')->nullable();
+            $table->timestamp('read_at')->nullable();
             $table->timestamps();
         });
 
