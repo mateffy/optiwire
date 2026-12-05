@@ -560,18 +560,18 @@ php artisan vendor:publish --tag=optiwire-config
 
 ## Demo and docs
 
-The workbench contains the project's landing page: a playground at `/` and full docs at `/docs`, where every code sample comes with a live example running next to it.
-
-The playground has all 20 examples, each rendered with Blade and with Alpine side by side. It has:
+The project's playground and docs live in [`demo/`](demo), a regular Laravel app that installs Optiwire from this repository. The playground (`/`) has all 20 examples, each rendered with Blade and with Alpine side by side, and the docs (`/docs`) have a live example next to every code sample. The playground has:
 
 - a visualization of the server truth and the pending entries for every component;
 - a simulated network: latency, jitter, offline, lost responses, 500s, hung requests and random failures;
 - a live event log.
 
 ```bash
-composer install && bun install
-composer run build-js && composer run serve   # http://127.0.0.1:8077 and /docs
+cd demo && composer install && cp .env.example .env && php artisan key:generate
+touch database/database.sqlite && php artisan migrate && php artisan serve
 ```
+
+The demo isn't part of the package: `composer require mateffy/optiwire` only downloads `src/`, `dist/`, `config/` and `resources/`. See [demo/README.md](demo/README.md).
 
 ## Testing
 

@@ -4,7 +4,7 @@
 // real workbench app. The network is slowed down so pending states can be
 // observed, or broken in different ways to observe rollbacks.
 
-use Workbench\App\Models;
+use App\Models;
 
 $failures = [
     'request dropped' => ['offline', 'Network error'],

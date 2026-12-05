@@ -1,20 +1,26 @@
 # Path-based git attributes
 # https://www.kernel.org/pub/software/scm/git/docs/gitattributes.html
 
-# Ignore all test and documentation with "export-ignore".
+# What `composer require mateffy/optiwire` downloads: src/, dist/, config/,
+# resources/, the README, changelog and license. Everything else (the demo app,
+# tests, tooling) stays out of the package with "export-ignore".
 /.github            export-ignore
 /.gitattributes     export-ignore
 /.gitignore         export-ignore
-/phpunit.xml.dist   export-ignore
-/art                export-ignore
+/.editorconfig      export-ignore
+/demo               export-ignore
 /docs               export-ignore
 /tests              export-ignore
 /workbench          export-ignore
-/.editorconfig      export-ignore
+/testbench.yaml     export-ignore
+/phpunit.xml.dist   export-ignore
+/package.json       export-ignore
+/bun.lock           export-ignore
+/bunfig.toml        export-ignore
+/art                export-ignore
 /.php_cs.dist.php   export-ignore
 /psalm.xml          export-ignore
 /psalm.xml.dist     export-ignore
-/testbench.yaml     export-ignore
 /UPGRADING.md       export-ignore
 /phpstan.neon.dist  export-ignore
 /phpstan-baseline.neon  export-ignore

@@ -3,8 +3,8 @@
 // The docs page: every code sample comes with a live example, and the examples do
 // what the text around them says.
 
-use Workbench\App\Models\Docs;
-use Workbench\App\Models\Kv;
+use App\Models\Docs;
+use App\Models\Kv;
 
 function docs(array $network = [])
 {

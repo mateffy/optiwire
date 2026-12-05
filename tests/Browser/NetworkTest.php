@@ -5,7 +5,7 @@
 // components, random failures and going offline and back online. After the
 // dust settles, every component must show exactly what the server says.
 
-use Workbench\App\Models;
+use App\Models;
 
 it('times out a request that never answers and rolls it back', function () {
     $page = demo(['mode' => 'hang', 'once' => false]);

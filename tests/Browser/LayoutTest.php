@@ -3,7 +3,7 @@
 // The demo page itself: every card can be reset on its own, nothing overflows its
 // card at any width, and state messages don't push the rows around.
 
-use Workbench\App\Models;
+use App\Models;
 
 it('has a reset button on every demo card', function () {
     $page = demo();

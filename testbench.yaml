@@ -3,16 +3,16 @@ laravel: '@testbench'
 providers:
   - Livewire\LivewireServiceProvider
   - Mateffy\Optiwire\OptiwireServiceProvider
-  - Workbench\App\Providers\WorkbenchServiceProvider
+  - App\Providers\DemoServiceProvider
 
 migrations:
-  - workbench/database/migrations
+  - demo/database/migrations
 
 seeders:
-  - Workbench\Database\Seeders\DatabaseSeeder
+  - Database\Seeders\DatabaseSeeder
 
 env:
-  - APP_NAME="Optimistic UI"
+  - APP_NAME=Optiwire
   - APP_KEY=base64:Q2FwZXZhY2VPcHRpbWlzdGljVUlEZW1vS2V5MTIzNDU=
   - APP_DEBUG=true
   - DB_CONNECTION=sqlite
@@ -24,17 +24,17 @@ workbench:
   install: true
   health: false
   discovers:
-    web: true
+    web: false
     api: false
     commands: false
     components: false
-    views: true
+    views: false
   build:
     - asset-publish
     - create-sqlite-db
     - db-wipe
     - migrate-fresh:
         --seed: true
-        --seeder: Workbench\Database\Seeders\DatabaseSeeder
+        --seeder: Database\Seeders\DatabaseSeeder
   assets: []
   sync: []

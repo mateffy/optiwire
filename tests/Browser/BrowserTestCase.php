@@ -5,7 +5,7 @@ namespace Mateffy\Optiwire\Tests\Browser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Orchestra\Testbench\Concerns\WithWorkbench;
 use Orchestra\Testbench\TestCase as Orchestra;
-use Workbench\Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DatabaseSeeder;
 
 class BrowserTestCase extends Orchestra
 {
