@@ -157,7 +157,11 @@ class SupportOptiwire extends ComponentHook
     public static function scriptTag(): string
     {
         $path = static::scriptPath();
-        $version = substr(md5((string) filemtime($path)), 0, 8);
+        // By content, not mtime: a page rendered before a deploy (or on another
+        // machine) must name the same file as the updates, or Livewire would load
+        // the plugin a second time.
+        static $version;
+        $version ??= substr(md5_file($path), 0, 8);
         $url = url(config('optiwire.route', 'optiwire/optiwire.js')).'?v='.$version;
         $client = json_encode((object) config('optiwire.client', []), JSON_HEX_TAG);
 

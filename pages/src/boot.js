@@ -39,11 +39,16 @@ async function start() {
     if (! ('serviceWorker' in navigator)) throw new Error('this browser has no service workers')
 
     await navigator.serviceWorker.register(new URL('sw.js', base), { scope: base.pathname })
-    await navigator.serviceWorker.ready
+    const registration = await navigator.serviceWorker.ready
 
-    // The first visit: wait until the service worker controls this page.
+    // The first visit, or a hard reload (which skips the service worker on purpose):
+    // the page isn't controlled yet. The worker claims it on its first activation;
+    // after a hard reload it's long active, so ask it to claim this page now.
     if (! navigator.serviceWorker.controller) {
-        await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }))
+        const controlled = new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }))
+        registration.active?.postMessage({ type: 'claim' })
+        const timeout = new Promise((resolve, reject) => setTimeout(() => reject(new Error('the service worker did not take over, please reload the page')), 5000))
+        await Promise.race([controlled, timeout])
     }
 
     const php = new Worker(new URL('./php-worker.js', import.meta.url), { type: 'module' })

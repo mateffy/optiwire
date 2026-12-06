@@ -7,6 +7,10 @@ const PHP_PATHS = /^(livewire-[^/]+\/(update|upload-file|preview-file)|demo\/ava
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()))
+// A page loaded with a hard reload isn't controlled; it asks to be claimed (boot.js).
+self.addEventListener('message', event => {
+    if (event.data?.type === 'claim') event.waitUntil(self.clients.claim())
+})
 
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url)
