@@ -35,7 +35,7 @@ npm ci
 npm run build   # needs PHP 8.4 and Composer; writes the site to ../docs
 ```
 
-It builds for `https://mateffy.github.io/optiwire/`. To try a build locally, serve the
+It builds for `https://optiwire.mateffy.org/`. To try a build locally, serve the
 repository root and build for that address instead:
 
 ```bash

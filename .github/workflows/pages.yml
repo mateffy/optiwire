@@ -47,6 +47,9 @@ jobs:
 
             - run: npm run build
               working-directory: pages
+              env:
+                  STATIC_ORIGIN: https://optiwire.mateffy.org
+                  STATIC_BASE: /
 
             - uses: actions/upload-pages-artifact@v3
               with:

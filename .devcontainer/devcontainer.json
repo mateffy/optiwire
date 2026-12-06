@@ -1,6 +1,6 @@
 {
     // Runs the Optiwire demo (demo/) for real: PHP 8.4, Composer and SQLite.
-    // Used by GitHub Codespaces and CodeSandbox. The app opens on port 8000.
+    // Used by GitHub Codespaces. The app opens on port 8000.
     "name": "Optiwire demo",
     "image": "mcr.microsoft.com/devcontainers/php:1-8.4-bookworm",
     "forwardPorts": [8000],

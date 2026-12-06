@@ -78,6 +78,8 @@
                         @endforeach
                     </div>
                 @endforeach
+
+                <x-static-notice />
             </nav>
         </aside>
 

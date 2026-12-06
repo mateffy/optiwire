@@ -11,7 +11,6 @@
 /demo               export-ignore
 /pages              export-ignore
 /.devcontainer      export-ignore
-/.codesandbox       export-ignore
 /docs               export-ignore
 /tests              export-ignore
 /workbench          export-ignore

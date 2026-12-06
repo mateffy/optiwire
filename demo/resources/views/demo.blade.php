@@ -48,6 +48,8 @@
         </main>
 
         <aside class="sidebar">
+            <x-static-notice />
+
             <section class="panel" x-data="{
                 settings: { ...demoNetwork.settings },
                 modes: [

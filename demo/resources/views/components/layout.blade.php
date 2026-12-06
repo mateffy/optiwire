@@ -522,6 +522,13 @@
         /* The log takes whatever room is left, so the network panel and the legend always fit. */
         .sidebar > .panel-log { flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column; }
         .sidebar > .panel-log .log { flex: 1 1 auto; min-height: 0; max-height: none; align-content: start; }
+        .static-notice { background: var(--ink); color: #fff; border: var(--border); border-radius: 16px; box-shadow: 7px 7px 0 var(--yellow); padding: 12px 16px 14px; display: grid; gap: 8px; }
+        .static-notice h3 { margin: 0; font: 15px var(--display); color: var(--yellow); }
+        .static-notice p { margin: 0; font-size: 13px; line-height: 1.5; }
+        .static-notice-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #bbb; }
+        .static-notice .btn.small { color: var(--ink); background: var(--yellow); border-color: #fff; box-shadow: 2px 2px 0 #fff; text-decoration: none; }
+        .static-notice .btn.small + .btn.small { background: #6FE3FF; }
+        .toc .static-notice { border-radius: 10px; box-shadow: none; padding: 10px 12px 12px; }
         .panel { background: #fff; border: var(--border); border-radius: 16px; box-shadow: 7px 7px 0 var(--ink); display: grid; gap: 12px; padding: 0 16px 16px; }
         .panel-head { display: flex; justify-content: space-between; align-items: center; margin: 0 -16px; padding: 10px 16px; border-bottom: var(--border); border-radius: 13px 13px 0 0; background: var(--cyan); }
         .panel-head h3 { margin: 0; font-size: 14px; }

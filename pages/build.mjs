@@ -9,8 +9,8 @@
 //
 //   node build.mjs
 //
-// The site's address: STATIC_ORIGIN (https://mateffy.github.io) and STATIC_BASE
-// (/optiwire/). To try a build locally, e.g. by serving the repository root:
+// The site's address: STATIC_ORIGIN (https://optiwire.mateffy.org) and STATIC_BASE
+// (/). To try a build locally, e.g. by serving the repository root:
 //   STATIC_ORIGIN=http://127.0.0.1:8090 STATIC_BASE=/docs/ node build.mjs
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -26,8 +26,8 @@ const out = join(repo, 'docs')
 const work = join(here, '.build')
 const app = join(work, 'app')
 const pkg = join(work, 'optiwire')
-const origin = (process.env.STATIC_ORIGIN || 'https://mateffy.github.io').replace(/\/$/, '')
-const base = (process.env.STATIC_BASE || '/optiwire/').replace(/\/?$/, '/')
+const origin = (process.env.STATIC_ORIGIN || 'https://optiwire.mateffy.org').replace(/\/$/, '')
+const base = (process.env.STATIC_BASE || '/').replace(/\/?$/, '/')
 const prefix = base.slice(0, -1)
 
 const run = (command, args, cwd, env = {}) =>
@@ -98,7 +98,7 @@ const pages = { '/': render('/').toString(), '/docs': render('/docs').toString()
 // docs/ also holds a tracked document; everything else in it is generated.
 mkdirSync(out, { recursive: true })
 for (const name of readdirSync(out)) {
-    if (name !== 'native-integration-examples.md') rmSync(join(out, name), { recursive: true, force: true })
+    if (! ['native-integration-examples.md', 'CNAME'].includes(name)) rmSync(join(out, name), { recursive: true, force: true })
 }
 
 // The scripts the pages load: Livewire's and Optiwire's, saved where the pages expect them.
@@ -142,7 +142,7 @@ const notice = readFileSync(join(here, 'src', 'notice.html'), 'utf8')
 for (const [path, html] of Object.entries(pages)) {
     const page = html
         .replace('</head>', `    <script type="module" src="${base}assets/boot.js?v=${version}"></script>\n</head>`)
-        .replace(/(<body[^>]*>)/, `$1\n${notice}`)
+        .replace(/(<body[^>]*>)/, `$1\n${notice}`)   // the status chip; the notice itself is in the sidebars
 
     const target = join(out, path === '/' ? 'index.html' : path.slice(1) + '/index.html')
     mkdirSync(dirname(target), { recursive: true })

@@ -16,4 +16,5 @@ workbench/database/*.sqlite
 # The static demo build (pages/): built by CI into docs/, not committed.
 /docs/*
 !/docs/native-integration-examples.md
+!/docs/CNAME
 /pages/.build

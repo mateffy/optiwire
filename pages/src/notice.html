@@ -1,26 +1,4 @@
 <style>
-    .static-notice {
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px;
-        padding: 7px 16px; background: #111; color: #fff; font: 500 13px/1.5 "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-        position: relative; z-index: 30;
-    }
-    .static-notice b { color: #FFD23F; }
-    .static-notice-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #bbb; }
-    .static-notice a {
-        color: #111; background: #FFD23F; border: 2px solid #fff; border-radius: 8px; padding: 0 8px; font-weight: 700;
-        text-decoration: none; box-shadow: 2px 2px 0 #fff; transition: transform .09s ease, box-shadow .09s ease;
-    }
-    .static-notice a:nth-of-type(2) { background: #6FE3FF; }
-    .static-notice a:nth-of-type(3) { background: #B6F36A; }
-    .static-notice a:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #fff; }
-    .static-notice a:active { transform: translate(2px, 2px); box-shadow: none; }
-    @media (max-width: 720px) {
-        .static-notice { flex-wrap: nowrap; padding: 6px 10px; font-size: 12px; gap: 8px; }
-        .static-notice .long { display: none; }
-        .static-notice-links { flex-wrap: nowrap; gap: 5px; }
-        .static-notice a { padding: 0 6px; }
-    }
-
     /* The live examples' status: PHP starting, ready, or not available. */
     .static-status {
         position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px);
@@ -36,15 +14,3 @@
     @keyframes static-blink { 50% { opacity: .35; } }
     @media (prefers-reduced-motion: reduce) { .static-status .dot { animation: none; } }
 </style>
-<div class="static-notice" role="note">
-    <span>
-        <b>Static demo<span class="long">:</span></b>
-        <span class="long">the live examples run the real Laravel app in your browser, on PHP compiled to WebAssembly.</span>
-    </span>
-    <span class="static-notice-links">
-        <span class="long">Run it for real:</span>
-        <a href="https://github.com/mateffy/optiwire" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://codespaces.new/mateffy/optiwire?quickstart=1" target="_blank" rel="noopener">Codespaces</a>
-        <a href="https://codesandbox.io/p/github/mateffy/optiwire/main" target="_blank" rel="noopener">CodeSandbox</a>
-    </span>
-</div>

@@ -2,7 +2,7 @@
 // plain files; Livewire's requests (updates, uploads, previews) and the uploaded
 // avatars go to the PHP running in the tab that made them, which answers like a
 // server would.
-const BASE = new URL('./', self.registration.scope).pathname    // e.g. /optiwire/
+const BASE = new URL('./', self.registration.scope).pathname    // e.g. / or /docs/
 const PHP_PATHS = /^(livewire-[^/]+\/(update|upload-file|preview-file)|demo\/avatars\/)/
 
 self.addEventListener('install', () => self.skipWaiting())
