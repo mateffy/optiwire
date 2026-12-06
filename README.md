@@ -1,8 +1,10 @@
 # Optiwire - Optimistic UI extension for Livewire
 
-> [!WARNING]
-> **Optiwire hasn't been tagged yet. This README documents `main`.**
-> Optiwire is the successor of [`capevace/livewire-optimistic-ui`](https://github.com/capevace/livewire-optimistic-ui), rewritten from scratch to integrate directly into Livewire 4. The old API (`WithOptimisticUI`, `<x-optimistic::injector>`, `$optimistic.addTask(…)`) is gone. The old package had only a handful of installs, so there is no migration guide.
+[![Latest version](https://img.shields.io/packagist/v/mateffy/optiwire.svg)](https://packagist.org/packages/mateffy/optiwire)
+[![Total downloads](https://img.shields.io/packagist/dt/mateffy/optiwire.svg)](https://packagist.org/packages/mateffy/optiwire)
+[![License](https://img.shields.io/packagist/l/mateffy/optiwire.svg)](LICENSE.md)
+
+**[Docs](https://optiwire.mateffy.org/docs/) · [Live examples](https://optiwire.mateffy.org) · [Changelog](CHANGELOG.md)**
 
 Optiwire adds **optimistic updates** to [Laravel Livewire](https://livewire.laravel.com). Mark a Livewire action `#[Optimistic]` and the UI updates as soon as the user clicks, before the server round trip finishes. When the server confirms, its data takes over. When the request fails, times out or the server rejects it, the change is **rolled back automatically**.
 
@@ -53,6 +55,9 @@ composer require mateffy/optiwire
 ```
 
 Requires PHP 8.3+, Laravel 12 or 13 and Livewire 4.4+. The service provider is auto-discovered and the client script is injected on any page that renders an optimistic component. Set `inject_assets` to `false` to include `/optiwire/optiwire.js` yourself.
+
+> [!NOTE]
+> Optiwire is the successor of [`capevace/livewire-optimistic-ui`](https://github.com/capevace/livewire-optimistic-ui), rewritten from scratch to integrate directly into Livewire 4. The old API (`WithOptimisticUI`, `<x-optimistic::injector>`, `$optimistic.addTask(…)`) is gone. The old package had only a handful of installs, so there is no migration guide.
 
 ## How it works
 
