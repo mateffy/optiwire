@@ -2,7 +2,7 @@
 
 All notable changes to `mateffy/optiwire` will be documented in this file.
 
-## Unreleased
+## 1.0.0 - 2026-12-06
 
 First release as `mateffy/optiwire`, the successor of `capevace/livewire-optimistic-ui`. A rewrite that integrates directly with Livewire 4 instead of sitting on top of it.
 

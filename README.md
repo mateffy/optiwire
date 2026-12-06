@@ -49,7 +49,7 @@ You add attributes to the actions you already have, and Optiwire handles the cli
 ## Installation
 
 ```bash
-composer require mateffy/optiwire:dev-main
+composer require mateffy/optiwire
 ```
 
 Requires PHP 8.3+, Laravel 12 or 13 and Livewire 4.4+. The service provider is auto-discovered and the client script is injected on any page that renders an optimistic component. Set `inject_assets` to `false` to include `/optiwire/optiwire.js` yourself.
