@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- The README banner. Render it at 1280×640 with a device scale of 2:
+     "Google Chrome" --headless --hide-scrollbars --force-device-scale-factor=2 \
+       --window-size=1280,640 --virtual-time-budget=3000 --screenshot=banner.png banner.html -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Optiwire banner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #111; --paper: #fffdf5; --bg: #fff1cf; --white: #fff;
+    --yellow: #FFD23F; --pink: #FF7AB6; --cyan: #6FE3FF; --lime: #B6F36A; --violet: #B9A4FF; --red: #FF4D4D; --livewire: #FB70A9;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    position: relative;
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(0,0,0,.14) 1.2px, transparent 1.2px);
+    background-size: 24px 24px;
+    font: 500 18px/1.4 "Space Grotesk", sans-serif;
+    color: var(--ink);
+  }
+  /* Large color fields behind the content, cut at an angle. */
+  .field { position: absolute; border: 4px solid var(--ink); }
+  .field.cyan { width: 580px; height: 780px; right: -130px; top: -70px; background: var(--cyan); transform: rotate(8deg); }
+  .field.lime { width: 240px; height: 240px; left: -100px; bottom: -120px; background: var(--lime); transform: rotate(-14deg); }
+  .sticker {
+    position: absolute; display: inline-block; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+    font: 700 15px/1 "Space Mono", monospace; text-transform: uppercase; letter-spacing: .04em; padding: 9px 12px;
+  }
+  .logo {
+    position: absolute; left: 68px; top: 84px;
+    font: 104px/1 "Archivo Black", sans-serif; letter-spacing: -.03em;
+  }
+  .logo span {
+    display: inline-block; background: var(--pink); border: 6px solid var(--ink); border-radius: 18px;
+    padding: 0 16px 6px; margin-left: 6px; box-shadow: 9px 9px 0 var(--ink); transform: rotate(-3deg);
+  }
+  h1 {
+    position: absolute; left: 72px; top: 268px; width: 640px;
+    font: 700 46px/1.12 "Space Grotesk", sans-serif; letter-spacing: -.025em;
+  }
+  h1 .hl { background: var(--white); border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); padding: 0 10px; display: inline-block; margin-bottom: 10px; }
+  h1 .lw { color: #e2498a; white-space: nowrap; }
+  .tags { position: absolute; left: 72px; bottom: 64px; display: flex; gap: 12px; }
+  .tags span {
+    border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); background: var(--white);
+    font: 700 15px/1 "Space Mono", monospace; text-transform: uppercase; padding: 9px 12px;
+  }
+  .tags span:nth-child(1) { background: var(--lime); }
+  .window {
+    position: absolute; right: 64px; top: 96px; width: 440px;
+    border: 4px solid var(--ink); box-shadow: 10px 10px 0 var(--ink); background: var(--ink);
+    transform: rotate(-2deg);
+  }
+  .bar { display: flex; gap: 8px; align-items: center; background: var(--yellow); border-bottom: 4px solid var(--ink); padding: 10px 14px; }
+  .bar span { width: 14px; height: 14px; border: 3px solid var(--ink); background: var(--white); }
+  .bar span:nth-child(1) { background: var(--red); }
+  .bar span:nth-child(2) { background: var(--yellow); }
+  .bar span:nth-child(3) { background: var(--lime); }
+  .bar b { font: 700 14px "Space Mono", monospace; margin-left: 8px; }
+  pre { color: #f5f1e6; font: 400 15px/1.6 "Space Mono", monospace; padding: 16px 18px; }
+  pre .c { color: #9a968c; } pre .k { color: var(--pink); } pre .f { color: var(--cyan); } pre .s { color: var(--yellow); } pre .a { color: var(--lime); }
+  /* The like button, three times: clicked, confirmed, rolled back. */
+  .states { position: absolute; right: 56px; bottom: 54px; display: flex; gap: 16px; }
+  .state { display: grid; justify-items: center; gap: 10px; font: 700 13px "Space Mono", monospace; text-transform: uppercase; }
+  .like {
+    display: inline-flex; align-items: center; gap: 8px; border: 4px solid var(--ink); border-radius: 14px;
+    background: var(--white); box-shadow: 6px 6px 0 var(--ink); padding: 10px 18px; font: 26px/1 "Archivo Black", sans-serif;
+  }
+  .like.on { background: var(--pink); }
+  .like.pending { outline: 4px dashed var(--ink); outline-offset: 5px; }
+  .state small { border: 3px solid var(--ink); background: var(--white); padding: 4px 8px; font-size: 12px; }
+  .state small.ok { background: var(--lime); }
+  .state small.no { background: var(--red); }
+  .arrow.or { font: 700 16px "Space Mono", monospace; text-transform: uppercase; }
+  .arrow { align-self: center; margin-top: -30px; font: 28px "Archivo Black", sans-serif; }
+</style>
+</head>
+<body>
+  <div class="field cyan"></div>
+  <div class="field lime"></div>
+
+  <span class="sticker" style="left:72px;top:34px;background:var(--pink)">Livewire 4</span>
+  <span class="sticker" style="left:228px;top:34px;background:var(--white)">Laravel package</span>
+
+  <div class="logo">Opti<span>wire</span></div>
+
+  <h1><span class="hl">Optimistic UI</span><br>for <span class="lw">Livewire</span>. The click<br>shows up instantly.</h1>
+
+  <div class="tags"><span>100% coverage · PHP + JS</span><span>Blade @foreach · Alpine x-for</span></div>
+
+  <div class="window">
+    <div class="bar"><span></span><span></span><span></span><b>LikeButton.php</b></div>
+<pre><span class="a">#[Optimistic(</span><span class="s">'$wire.likes++'</span><span class="a">)]</span>
+<span class="k">public function</span> <span class="f">like</span>()
+{
+    <span class="c">// fails? the UI rolls back</span>
+    <span class="k">$this</span>->likes++;
+}</pre>
+  </div>
+
+  <div class="states">
+    <div class="state"><span class="like on pending">♥ 42</span><small>click</small></div>
+    <span class="arrow">→</span>
+    <div class="state"><span class="like on">♥ 42</span><small class="ok">confirmed</small></div>
+    <span class="arrow or">or</span>
+    <div class="state"><span class="like">♥ 41</span><small class="no">rolled back</small></div>
+  </div>
+</body>
+</html>

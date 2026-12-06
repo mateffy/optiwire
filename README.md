@@ -1,10 +1,30 @@
-# Optiwire - Optimistic UI extension for Livewire
+<p align="center">
+  <a href="https://optiwire.mateffy.org"><img src="https://raw.githubusercontent.com/mateffy/optiwire/main/art/banner.png" alt="Optiwire: optimistic UI for Livewire. The click shows up instantly." width="100%"></a>
+</p>
 
-[![Latest version](https://img.shields.io/packagist/v/mateffy/optiwire.svg)](https://packagist.org/packages/mateffy/optiwire)
-[![Total downloads](https://img.shields.io/packagist/dt/mateffy/optiwire.svg)](https://packagist.org/packages/mateffy/optiwire)
-[![License](https://img.shields.io/packagist/l/mateffy/optiwire.svg)](LICENSE.md)
+<h3 align="center">
+  <a href="https://optiwire.mateffy.org">Live examples</a>
+  &nbsp;·&nbsp;
+  <a href="https://optiwire.mateffy.org/docs/#installation">Getting started</a>
+  &nbsp;·&nbsp;
+  <a href="https://optiwire.mateffy.org/docs/">Documentation</a>
+  &nbsp;·&nbsp;
+  <a href="#examples">Examples</a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a>
+</h3>
 
-**[Docs](https://optiwire.mateffy.org/docs/) · [Live examples](https://optiwire.mateffy.org) · [Changelog](CHANGELOG.md)**
+<p align="center">
+  <a href="https://packagist.org/packages/mateffy/optiwire"><img src="https://img.shields.io/packagist/v/mateffy/optiwire?style=for-the-badge&labelColor=111111&color=ff7ab6&label=packagist" alt="Version on Packagist"></a>
+  <a href="#testing"><img src="https://img.shields.io/badge/coverage-100%25-b6f36a?style=for-the-badge&labelColor=111111" alt="Line coverage: 100%"></a>
+  <a href="https://livewire.laravel.com"><img src="https://img.shields.io/badge/livewire-4-fb70a9?style=for-the-badge&labelColor=111111&logo=livewire&logoColor=white" alt="For Livewire 4"></a>
+  <a href="https://laravel.com"><img src="https://img.shields.io/badge/laravel-12%20%7C%2013-ff2d20?style=for-the-badge&labelColor=111111&logo=laravel&logoColor=white" alt="For Laravel 12 and 13"></a>
+  <a href="LICENSE.md"><img src="https://img.shields.io/packagist/l/mateffy/optiwire?style=for-the-badge&labelColor=111111&color=6fe3ff" alt="MIT license"></a>
+</p>
+
+---
+
+**Optimistic UI for Laravel Livewire 4: actions update the page the moment the user clicks.**
 
 Optiwire adds **optimistic updates** to [Laravel Livewire](https://livewire.laravel.com). Mark a Livewire action `#[Optimistic]` and the UI updates as soon as the user clicks, before the server round trip finishes. When the server confirms, its data takes over. When the request fails, times out or the server rejects it, the change is **rolled back automatically**.
 
@@ -36,17 +56,23 @@ You add attributes to the actions you already have, and Optiwire handles the cli
 
 **Why optimistic UI in Livewire?** Every Livewire action is a network round trip. On a fast connection that's barely noticeable, but on mobile networks or with a slow backend, every checkbox, like button or "add to cart" waits for the server. `wire:loading` can only tell the user that they're waiting. Optimistic updates remove the wait for actions that almost always succeed, and Optiwire handles the hard part: what happens when one doesn't succeed, or when responses arrive out of order.
 
-- [Installation](#installation)
-- [How it works](#how-it-works)
-- [Actions](#actions)
-- [Lists](#lists)
-- [Directives and magics](#directives-and-magics)
-- [Examples](#examples)
-- [Failure modes](#failure-modes)
-- [JavaScript API and events](#javascript-api-and-events)
-- [Configuration](#configuration)
-- [Demo and docs](#demo-and-docs)
-- [Testing](#testing)
+> Optiwire is the successor of [`capevace/livewire-optimistic-ui`](https://github.com/capevace/livewire-optimistic-ui), rewritten from scratch to integrate directly into Livewire 4. The old API (`WithOptimisticUI`, `<x-optimistic::injector>`, `$optimistic.addTask(…)`) is gone. The old package had only a handful of installs, so there is no migration guide.
+
+---
+
+## Contents
+
+1. [Installation](#installation)
+2. [How it works](#how-it-works)
+3. [Actions](#actions)
+4. [Lists](#lists)
+5. [Directives and magics](#directives-and-magics)
+6. [Examples](#examples)
+7. [Failure modes](#failure-modes)
+8. [JavaScript API and events](#javascript-api-and-events)
+9. [Configuration](#configuration)
+10. [Demo and docs](#demo-and-docs)
+11. [Testing](#testing)
 
 ## Installation
 
@@ -55,9 +81,6 @@ composer require mateffy/optiwire
 ```
 
 Requires PHP 8.3+, Laravel 12 or 13 and Livewire 4.4+. The service provider is auto-discovered and the client script is injected on any page that renders an optimistic component. Set `inject_assets` to `false` to include `/optiwire/optiwire.js` yourself.
-
-> [!NOTE]
-> Optiwire is the successor of [`capevace/livewire-optimistic-ui`](https://github.com/capevace/livewire-optimistic-ui), rewritten from scratch to integrate directly into Livewire 4. The old API (`WithOptimisticUI`, `<x-optimistic::injector>`, `$optimistic.addTask(…)`) is gone. The old package had only a handful of installs, so there is no migration guide.
 
 ## How it works
 
